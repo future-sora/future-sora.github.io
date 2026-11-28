@@ -1,4 +1,5 @@
 import { Component, type ReactNode, type ErrorInfo } from 'react'
+import { isChunkLoadError } from '../lib/util'
 
 interface Props {
   children: ReactNode
@@ -21,6 +22,16 @@ export class ErrorBoundary extends Component<Props, State> {
   reset = () => this.setState({ error: null })
 
   render() {
+    if (this.state.error && isChunkLoadError(this.state.error)) {
+      return (
+        <div className="error">
+          <p>화면을 불러오지 못했습니다. 새 버전이 배포되었거나 연결이 끊겼을 수 있어요.</p>
+          <button type="button" onClick={() => window.location.reload()}>
+            새로고침
+          </button>
+        </div>
+      )
+    }
     if (this.state.error) {
       return (
         <div className="error">
