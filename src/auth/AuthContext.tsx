@@ -21,6 +21,8 @@ interface AuthValue {
   ready: boolean
   /** 새로고침 시 저장된 세션 복원을 시도하는 중. true면 로그인 화면 대신 대기 표시. */
   bootstrapping: boolean
+  /** 예전에 로그인했지만 토큰이 만료돼 복원하지 못함. 로그인 화면에 만료 안내를 띄운다. */
+  sessionExpired: boolean
   token: string | null
   email: string | null
   person: Person | null
@@ -41,6 +43,7 @@ const AuthCtx = createContext<AuthValue | null>(null)
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(isGisLoaded())
   const [bootstrapping, setBootstrapping] = useState(true)
+  const [sessionExpired, setSessionExpired] = useState(false)
   const [token, setToken] = useState<string | null>(null)
   const [email, setEmail] = useState<string | null>(null)
 
@@ -80,7 +83,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setEmail(await fetchUserEmail(t))
         }
       } catch {
-        /* 세션 없음/동의 필요 → 로그인 화면으로 */
+        // 세션 없음/동의 필요 → 로그인 화면으로. 예전 로그인 흔적이 있으면 만료 안내를 띄운다
+        // (무팝업 재인증도 팝업이라 클릭 없이는 브라우저가 막아 보통 여기로 온다).
+        if (!cancelled && hadStoredSession()) setSessionExpired(true)
       } finally {
         if (!cancelled) setBootstrapping(false)
       }
@@ -98,6 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function signIn() {
     // '' = 처음 한 번만 동의 화면, 이미 동의했으면 팝업이 바로 닫힌다('consent'는 매번 동의 화면).
     const t = await requestToken('', true)
+    setSessionExpired(false)
     setToken(t)
     setEmail(await fetchUserEmail(t))
   }
@@ -113,6 +119,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value: AuthValue = {
     ready,
     bootstrapping,
+    sessionExpired,
     token,
     email,
     person,

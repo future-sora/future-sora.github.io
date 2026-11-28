@@ -137,18 +137,31 @@ export function requestToken(
   })
   if (silent) {
     silentInflight = p
-    void p.finally(() => {
+    // 실패는 p를 받은 호출부가 처리한다. 정리용 체인의 거부가 unhandled로 새지 않게 막는다.
+    p.finally(() => {
       if (silentInflight === p) silentInflight = null
-    })
+    }).catch(() => {})
   }
   return p
 }
 
-/** 유효 토큰 반환. 만료 임박이면 조용히 갱신(이미 동의했으면 팝업 없이). */
+/** 토큰이 만료돼 다시 로그인해야 할 때 보여 줄 문구. 데이터는 시트에 그대로 있다. */
+export const SESSION_EXPIRED_MESSAGE =
+  '로그인이 만료됐어요. 다시 로그인하면 데이터가 그대로 다시 보여요.'
+
+/**
+ * 유효 토큰 반환. 만료됐으면 조용히 갱신을 시도한다.
+ * 토큰 모델은 갱신에도 팝업이 필요해 클릭 없이 부르면 브라우저가 막는다. 그때는 원인 코드
+ * (popup_failed_to_open 등) 대신 다시 로그인하라는 안내로 바꿔 던진다.
+ */
 export async function getValidToken(): Promise<string> {
   const t = storedValidToken()
   if (t) return t
-  return requestToken('')
+  try {
+    return await requestToken('')
+  } catch {
+    throw new Error(SESSION_EXPIRED_MESSAGE)
+  }
 }
 
 export function signOut(): void {

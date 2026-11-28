@@ -7,6 +7,7 @@ import { Goals } from './components/Goals'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { Icon, type IconName } from './components/Icon'
 import { errMsg } from './lib/util'
+import { SESSION_EXPIRED_MESSAGE } from './lib/googleAuth'
 import './App.css'
 
 // recharts가 무거워 대시보드는 탭 진입 시 지연 로드
@@ -17,7 +18,7 @@ const Dashboard = lazy(() =>
 type Tab = 'goals' | 'monthly' | 'dashboard' | 'assets'
 
 function App() {
-  const { token, ready, bootstrapping, signIn } = useAuth()
+  const { token, ready, bootstrapping, sessionExpired, signIn } = useAuth()
   const [error, setError] = useState<string | null>(null)
 
   async function handleLogin() {
@@ -40,6 +41,7 @@ function App() {
           <p className="muted">로그인 확인 중…</p>
         ) : (
           <div className="auth-card">
+            {sessionExpired && <p className="muted">{SESSION_EXPIRED_MESSAGE}</p>}
             <button
               type="button"
               className="login-btn"
