@@ -9,10 +9,7 @@ import {
 import { useAuth } from '../auth/AuthContext'
 import {
   ensureTabs,
-  loadLedger,
-  loadAssets,
-  loadGoals,
-  loadRates,
+  loadAll,
   addLedger,
   importLedger,
   updateLedger,
@@ -82,16 +79,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
     setLoading(true)
     setError(null)
     try {
-      const [l, a, g, r] = await Promise.all([
-        loadLedger(),
-        loadAssets(),
-        loadGoals(),
-        loadRates(),
-      ])
-      setLedger(l)
-      setAssets(a)
-      setGoals(g)
-      setRates(r)
+      const all = await loadAll()
+      setLedger(all.ledger)
+      setAssets(all.assets)
+      setGoals(all.goals)
+      setRates(all.rates)
       setLoaded(true)
     } catch (e) {
       setError(errMsg(e))

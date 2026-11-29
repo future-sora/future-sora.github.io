@@ -62,6 +62,15 @@ export async function getValues(range: string): Promise<string[][]> {
   return j.values ?? []
 }
 
+/** 여러 범위를 한 요청으로 읽는다(읽기 할당량에서 1회로 센다). 결과는 ranges 순서. */
+export async function batchGetValues(ranges: string[]): Promise<string[][][]> {
+  const qs = ranges.map((range) => `ranges=${encodeURIComponent(range)}`).join('&')
+  const r = await authedFetch(`${BASE}/${SPREADSHEET_ID}/values:batchGet?${qs}`)
+  if (!r.ok) throw httpError(`읽기(${ranges.join(', ')})`, r.status)
+  const j = (await r.json()) as { valueRanges?: { values?: string[][] }[] }
+  return ranges.map((_, i) => j.valueRanges?.[i]?.values ?? [])
+}
+
 export async function appendRow(
   range: string,
   values: (string | number)[],

@@ -1,6 +1,7 @@
 import {
   getSheetMeta,
   getValues,
+  batchGetValues,
   appendRow,
   appendRows,
   updateValues,
@@ -33,7 +34,7 @@ const TABS = {
 
 const sheetIdCache = new Map<string, number>()
 
-/** 앱 탭이 없으면 생성하고 헤더를 채운다. 첫 로그인 후 1회 호출. */
+/** 앱 탭이 없으면 생성하고 헤더를 채운다. 로그인 후 1회 호출. 있는 탭의 빈 헤더는 loadAll이 채운다. */
 export async function ensureTabs(): Promise<void> {
   const meta = await getSheetMeta()
   meta.forEach((m) => sheetIdCache.set(m.title, m.sheetId))
@@ -47,29 +48,34 @@ export async function ensureTabs(): Promise<void> {
     const meta2 = await getSheetMeta()
     meta2.forEach((m) => sheetIdCache.set(m.title, m.sheetId))
     await Promise.all(toCreate.map((t) => updateValues(`${t.title}!A1`, [t.header])))
-  } else {
-    // 탭은 있으나 비어 있으면 헤더 보장. 탭끼리 독립이라 동시에 확인한다(시작 시 순차 왕복을 줄임).
-    await Promise.all(
-      Object.values(TABS).map(async (t) => {
-        const head = await getValues(`${t.title}!A1:1`)
-        if (head.length === 0) await updateValues(`${t.title}!A1`, [t.header])
-      }),
-    )
   }
 }
 
 // --- load ---
-export async function loadLedger(): Promise<LedgerEntry[]> {
-  return parseRows(await getValues(TABS.ledger.range), rowToLedger)
-}
-export async function loadAssets(): Promise<AssetEntry[]> {
-  return parseRows(await getValues(TABS.assets.range), rowToAsset)
-}
-export async function loadGoals(): Promise<Goal[]> {
-  return parseRows(await getValues(TABS.goals.range), rowToGoal)
-}
-export async function loadRates(): Promise<RateEntry[]> {
-  return parseRows(await getValues(TABS.rates.range), rowToRate)
+/**
+ * 네 탭을 batchGet 한 번으로 읽는다(시트 읽기 할당량: 사용자당 분당 60회).
+ * 첫 줄이 빈 탭은 헤더를 채운다 — 별도 헤더 확인 요청 없이 읽은 값으로 판단한다.
+ */
+export async function loadAll(): Promise<{
+  ledger: LedgerEntry[]
+  assets: AssetEntry[]
+  goals: Goal[]
+  rates: RateEntry[]
+}> {
+  const tabs = [TABS.ledger, TABS.assets, TABS.goals, TABS.rates]
+  const values = await batchGetValues(tabs.map((t) => t.range))
+  await Promise.all(
+    tabs
+      .filter((_, i) => (values[i][0]?.length ?? 0) === 0)
+      .map((t) => updateValues(`${t.title}!A1`, [t.header])),
+  )
+  const [l, a, g, r] = values
+  return {
+    ledger: parseRows(l, rowToLedger),
+    assets: parseRows(a, rowToAsset),
+    goals: parseRows(g, rowToGoal),
+    rates: parseRows(r, rowToRate),
+  }
 }
 
 // --- helpers ---
