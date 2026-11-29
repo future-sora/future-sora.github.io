@@ -26,6 +26,7 @@ npm run lint     # oxlint
 `main` 푸시 시 GitHub Actions가 GitHub Pages로 자동 배포한다 (`.github/workflows/deploy.yml`).
 
 ## UI 아이콘
+- 앱 헤더에는 가계부를 안고 있는 `public/img/char-brand-cozy.webp` 캐릭터를 사용한다.
 - 브라우저 탭에는 `public/img/favicon-ledger.svg`의 청록색 가계부 아이콘을 사용한다.
 - 메뉴·편집 도구는 `src/components/Icon.tsx`의 SVG 아이콘을 공유한다.
 - 24px viewBox와 기본 1.75px 선 굵기, `currentColor`를 사용하며 화면에서는 14–20px로 표시한다. 메뉴는 옅은 배경을 더하고 편집 도구는 선 위주로 표시한다.

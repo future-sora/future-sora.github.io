@@ -127,7 +127,7 @@ function Shell() {
     <div className="app">
       <header className="app-header">
         <div className="brand">
-          <img className="brand-photo" src="/img/char-head-female.webp" alt="" />
+          <img className="brand-photo" src="/img/char-brand-cozy.webp" width="48" height="48" alt="" />
           <h1>가계부</h1>
         </div>
         <div className="userbar">

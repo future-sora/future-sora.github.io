@@ -135,9 +135,7 @@ button:focus-visible {
   gap: 0.55rem;
 }
 .brand-photo {
-  width: 42px;
-  height: 42px;
-  object-fit: contain;
+  flex: none;
 }
 .brand h1 {
   margin: 0;
