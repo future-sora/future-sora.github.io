@@ -4,16 +4,13 @@ import { PERSONS, type Person } from '../config'
 import type { Goal, RateEntry } from '../domain/types'
 import { isaValuation } from '../domain/aggregate'
 import { ISA_KIND, isaSavings, sumAsset } from '../domain/isa'
+import { draftsToGoals, type GoalDraft } from '../domain/goals'
 import { newId, currentMonth, fmtMoney } from '../lib/util'
 import { LoadingOverlay } from './LoadingOverlay'
 import { Icon } from './Icon'
 
-interface GoalRow {
+interface GoalRow extends GoalDraft {
   id: string // React key. 기존 목표는 goal.id, 추가 행은 uuid.
-  goalId: string | null // 기존 목표 id(저장 시 재사용). 새 행은 null.
-  kind: string // 저축 종류(자산 종류 중 선택)
-  targetAmount: string
-  targetDate: string
 }
 
 /** 사람별 수익률 입력 문자열(미지정은 빈칸). */
@@ -29,13 +26,23 @@ function buildGoalRows(goals: Goal[]): GoalRow[] {
     id: g.id,
     goalId: g.id,
     kind: g.kind,
+    title: g.title,
     targetAmount: fmtMoney(g.targetAmount),
     targetDate: g.targetDate,
+    items: g.items.map((i) => ({ name: i.name, amount: String(i.amount), date: i.date })),
   }))
 }
 
 function emptyGoalRow(): GoalRow {
-  return { id: newId(), goalId: null, kind: '', targetAmount: '', targetDate: currentMonth() }
+  return {
+    id: newId(),
+    goalId: null,
+    kind: '',
+    title: '',
+    targetAmount: '',
+    targetDate: currentMonth(),
+    items: [],
+  }
 }
 
 export function Goals() {
@@ -136,25 +143,15 @@ export function Goals() {
     setGerr(null)
   }
   async function saveGoals() {
-    const entries: Goal[] = []
-    for (const row of goalRows) {
-      const kind = row.kind.trim()
-      if (!kind) continue // 종류 없는 행은 건너뜀
-      const amt = Number(row.targetAmount)
-      if (!Number.isFinite(amt) || amt <= 0) {
-        setGerr(`목표액은 0보다 큰 숫자여야 합니다. (${kind})`)
-        return
-      }
-      if (!/^\d{4}-\d{2}$/.test(row.targetDate)) {
-        setGerr(`시점을 YYYY-MM으로 입력하세요. (${kind})`)
-        return
-      }
-      entries.push({ id: row.goalId ?? newId(), kind, targetAmount: amt, targetDate: row.targetDate })
+    const result = draftsToGoals(goalRows, newId)
+    if (!result.ok) {
+      setGerr(result.error)
+      return
     }
     setGbusy(true)
     setGerr(null)
     try {
-      await rewriteGoals(entries)
+      await rewriteGoals(result.goals)
       setGoalEditing(false)
     } catch {
       setGerr('저장에 실패했습니다. 다시 시도하세요.')

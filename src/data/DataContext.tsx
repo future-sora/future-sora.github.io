@@ -57,7 +57,7 @@ interface DataValue {
   /** 자산 표 편집 저장: 현재 순서대로 자산 탭을 통째로 다시 쓴다(순서·삭제·이름변경 반영). */
   rewriteAssets: (entries: AssetEntry[]) => Promise<void>
   goalOps: Ops<Goal>
-  /** 목표 표 편집 저장: 현재 순서대로 목표 탭을 통째로 다시 쓴다. */
+  /** 목표 표 편집 저장: 현재 순서대로 목표·항목 탭을 통째로 다시 쓴다. */
   rewriteGoals: (entries: Goal[]) => Promise<void>
   /** 사람별 ISA 수익률(%) 저장. */
   saveRates: (entries: RateEntry[]) => Promise<void>

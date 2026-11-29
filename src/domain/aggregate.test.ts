@@ -129,12 +129,12 @@ describe('totalAssets / goalProgress', () => {
   })
 
   it('목표 진행률 = 현재 / 목표', () => {
-    const goal: Goal = { id: 'g1', kind: 'ISA (원금,저축)', targetAmount: 30000, targetDate: '2030-10' }
+    const goal: Goal = { id: 'g1', kind: 'ISA (원금,저축)', title: '', targetAmount: 30000, targetDate: '2030-10', items: [] }
     expect(goalProgress(goal, 15000)).toBeCloseTo(0.5)
   })
 
   it('목표액 0이면 0', () => {
-    const goal: Goal = { id: 'g0', kind: 'ISA', targetAmount: 0, targetDate: '2030-10' }
+    const goal: Goal = { id: 'g0', kind: 'ISA', title: '', targetAmount: 0, targetDate: '2030-10', items: [] }
     expect(goalProgress(goal, 100)).toBe(0)
   })
 })

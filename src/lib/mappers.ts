@@ -3,13 +3,16 @@ import type {
   LedgerEntry,
   AssetEntry,
   Goal,
+  GoalItem,
   RateEntry,
   EntryType,
 } from '../domain/types'
 
 export const LEDGER_HEADER = ['id', 'month', 'person', 'type', 'item', 'amount']
 export const ASSETS_HEADER = ['id', 'person', 'kind', 'amount']
-export const GOALS_HEADER = ['id', 'kind', 'target_amount', 'target_date']
+// title은 기존 4열 뒤에 붙인다(옛 4열 행·옛 앱과 호환).
+export const GOALS_HEADER = ['id', 'kind', 'target_amount', 'target_date', 'title']
+export const GOAL_ITEMS_HEADER = ['goal_id', 'name', 'amount', 'date']
 export const RATES_HEADER = ['person', 'rate']
 
 const isPerson = (v: string): v is Person =>
@@ -46,16 +49,49 @@ export function rowToAsset(row: string[]): AssetEntry | null {
 }
 
 // --- goals ---
+/** 목표 행. 항목은 goal_items 탭에 따로 쓴다(goalItemRows). */
 export function goalToRow(g: Goal): (string | number)[] {
-  return [g.id, g.kind, g.targetAmount, g.targetDate]
+  return [g.id, g.kind, g.targetAmount, g.targetDate, g.title]
 }
 
+/** 항목은 비어 있다 — attachGoalItems로 붙인다. 옛 4열 행은 title ''. */
 export function rowToGoal(row: string[]): Goal | null {
-  const [id, kind, targetRaw, targetDate] = row
+  const [id, kind, targetRaw, targetDate, title = ''] = row
   if (!id || !kind || !isMonth(targetDate)) return null
   const targetAmount = Number(targetRaw)
   if (!Number.isFinite(targetAmount)) return null
-  return { id, kind, targetAmount, targetDate }
+  return { id, kind, title, targetAmount, targetDate, items: [] }
+}
+
+// --- goal_items (목표별 상세 항목. 항목 순서 = 탭의 행 순서) ---
+export interface GoalItemRow {
+  goalId: string
+  item: GoalItem
+}
+
+export function rowToGoalItem(row: string[]): GoalItemRow | null {
+  const [goalId, name, amountRaw, date = ''] = row
+  if (!goalId || !name || (date !== '' && !isMonth(date))) return null
+  if (!amountRaw) return null // Number('')는 0이라 빈칸을 따로 거른다
+  const amount = Number(amountRaw)
+  if (!Number.isFinite(amount)) return null
+  return { goalId, item: { name, amount, date } }
+}
+
+/** 항목을 행 순서대로 각 목표에 붙인 새 목록. 없는 목표를 가리키는 항목은 버린다. */
+export function attachGoalItems(goals: Goal[], rows: GoalItemRow[]): Goal[] {
+  const byGoal = new Map<string, GoalItem[]>()
+  for (const { goalId, item } of rows) {
+    const list = byGoal.get(goalId)
+    if (list) list.push(item)
+    else byGoal.set(goalId, [item])
+  }
+  return goals.map((g) => ({ ...g, items: byGoal.get(g.id) ?? [] }))
+}
+
+/** 저장할 항목 행: 목표 순서 → 항목 순서. 목록에 없는 목표의 항목은 생기지 않는다. */
+export function goalItemRows(goals: Goal[]): (string | number)[][] {
+  return goals.flatMap((g) => g.items.map((i) => [g.id, i.name, i.amount, i.date]))
 }
 
 // --- rates (사람별 ISA 수익률 %) ---
