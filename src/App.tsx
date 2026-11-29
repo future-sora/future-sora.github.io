@@ -31,28 +31,25 @@ function App() {
   }
 
   if (!token) {
+    if (bootstrapping) return <InitialLoading />
     return (
       <main className="auth">
         <div className="auth-brand">
           <img className="auth-photo" src="/img/char-login-v2.webp" width="210" height="210" alt="우리 커플 캐릭터" />
           <h1>가계부</h1>
         </div>
-        {bootstrapping ? (
-          <p className="muted">로그인 확인 중…</p>
-        ) : (
-          <div className="auth-card">
-            {sessionExpired && <p className="muted">{SESSION_EXPIRED_MESSAGE}</p>}
-            <button
-              type="button"
-              className="login-btn"
-              onClick={handleLogin}
-              disabled={!ready}
-            >
-              {ready ? 'Google 로그인' : '로딩 중…'}
-            </button>
-            {error && <p className="error">{error}</p>}
-          </div>
-        )}
+        <div className="auth-card">
+          {sessionExpired && <p className="muted">{SESSION_EXPIRED_MESSAGE}</p>}
+          <button
+            type="button"
+            className="login-btn"
+            onClick={handleLogin}
+            disabled={!ready}
+          >
+            {ready ? 'Google 로그인' : '로딩 중…'}
+          </button>
+          {error && <p className="error">{error}</p>}
+        </div>
         {/* 로그인 전 앱 설명 + 개인정보처리방침 링크(Google OAuth 브랜딩 인증 요건). */}
         <footer className="auth-about">
           <p>kakebu는 월별 수입·지출, 자산, 저축 목표를 Google 스프레드시트에 기록하고 집계하는 가계부입니다. 혼자 쓰거나 가족·파트너와 함께 쓸 수 있습니다.</p>
@@ -66,6 +63,16 @@ function App() {
     <DataProvider>
       <Shell />
     </DataProvider>
+  )
+}
+
+/** 첫 로딩 표시. 세션 복원 중에도 같은 자리·모양으로 써서 새로고침 때 대기 화면이 한 번만 보이게 한다. */
+function InitialLoading() {
+  return (
+    <div className="initial-state initial-loading" role="status">
+      <img className="loading-img" src="/img/char-head-v2.webp" alt="" />
+      <p className="muted">불러오는 중…</p>
+    </div>
   )
 }
 
@@ -168,12 +175,7 @@ function Shell() {
             {tab === 'assets' && <Assets />}
           </ErrorBoundary>
         ) : (
-          errorBanner ?? (
-            <div className="initial-state initial-loading" role="status">
-              <img className="loading-img" src="/img/char-head-v2.webp" alt="" />
-              <p className="muted">불러오는 중…</p>
-            </div>
-          )
+          errorBanner ?? <InitialLoading />
         )}
       </main>
     </div>

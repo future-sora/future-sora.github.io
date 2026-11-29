@@ -42,7 +42,10 @@ const AuthCtx = createContext<AuthValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(isGisLoaded())
-  const [bootstrapping, setBootstrapping] = useState(true)
+  // 로그인한 적이 없으면 복원할 게 없으니 처음부터 로그인 화면을 보여 준다.
+  const [bootstrapping, setBootstrapping] = useState(hadStoredSession)
+  // 저장 토큰이 없거나 무효라 GIS 준비 후 무팝업 재인증을 시도해야 함.
+  const [needSilentAuth, setNeedSilentAuth] = useState(false)
   const [sessionExpired, setSessionExpired] = useState(false)
   const [token, setToken] = useState<string | null>(null)
   const [email, setEmail] = useState<string | null>(null)
@@ -59,33 +62,47 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(id)
   }, [ready])
 
-  // 새로고침 시 세션 복원: 저장 토큰이 유효하면 그대로, 만료면 무팝업 재인증을 시도한다.
+  // 새로고침 시 세션 복원 1단계: 저장 토큰 확인은 GIS가 필요 없어 스크립트 로드를 기다리지 않는다.
   useEffect(() => {
-    if (!ready) return
+    if (!hadStoredSession()) return
     let cancelled = false
     ;(async () => {
-      try {
-        const stored = storedValidToken()
-        if (stored) {
+      const stored = storedValidToken()
+      if (stored) {
+        try {
           const e = await fetchUserEmail(stored) // 이메일 조회 겸 토큰 유효성 확인
           if (cancelled) return
           if (e !== null) {
             setToken(stored)
             setEmail(e)
+            setBootstrapping(false)
             return
           }
+        } catch {
+          /* 네트워크 오류 → 재인증으로 */
         }
-        if (hadStoredSession()) {
-          // 만료/무효지만 과거 로그인 흔적 → UI 없는 재인증 시도(실패해도 팝업 없음)
-          const t = await withTimeout(requestToken('none'), 5000)
-          if (cancelled) return
-          setToken(t)
-          setEmail(await fetchUserEmail(t))
-        }
+      }
+      if (!cancelled) setNeedSilentAuth(true)
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  // 2단계: 만료/무효지만 과거 로그인 흔적 → GIS 준비 후 UI 없는 재인증 시도(실패해도 팝업 없음).
+  useEffect(() => {
+    if (!ready || !needSilentAuth) return
+    let cancelled = false
+    ;(async () => {
+      try {
+        const t = await withTimeout(requestToken('none'), 5000)
+        if (cancelled) return
+        setToken(t)
+        setEmail(await fetchUserEmail(t))
       } catch {
-        // 세션 없음/동의 필요 → 로그인 화면으로. 예전 로그인 흔적이 있으면 만료 안내를 띄운다
+        // 동의 필요/팝업 차단 → 로그인 화면에 만료 안내를 띄운다
         // (무팝업 재인증도 팝업이라 클릭 없이는 브라우저가 막아 보통 여기로 온다).
-        if (!cancelled && hadStoredSession()) setSessionExpired(true)
+        if (!cancelled) setSessionExpired(true)
       } finally {
         if (!cancelled) setBootstrapping(false)
       }
@@ -93,7 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true
     }
-  }, [ready])
+  }, [ready, needSilentAuth])
 
   // 로그인된 계정을 기억해 다음 로그인 때 계정 선택을 건너뛴다.
   useEffect(() => {
