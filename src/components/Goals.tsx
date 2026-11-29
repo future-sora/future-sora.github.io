@@ -152,13 +152,14 @@ export function Goals() {
     })
   }
   // 항목을 바꿀 때마다 합계를 목표액 칸에 적어 둔다 — 마지막 항목을 지워도 직전 합계가 남는다.
+  // 칸 값은 그대로 저장될 수 있어 표시용 반올림(fmtMoney) 없이 적는다.
   function updateItems(rowId: string, fn: (items: ItemRow[]) => ItemRow[]) {
     setGoalRows((rs) =>
       rs.map((r) => {
         if (r.id !== rowId) return r
         const items = fn(r.items)
         const total = draftItemsTotal(items)
-        return { ...r, items, targetAmount: total === null ? r.targetAmount : fmtMoney(total) }
+        return { ...r, items, targetAmount: total === null ? r.targetAmount : String(total) }
       }),
     )
     setGdirty(true)
@@ -244,7 +245,7 @@ export function Goals() {
         </span>
       </div>
       {gerr && <p className="error">{gerr}</p>}
-      <table className="grid goal-table">
+      <table className={`grid goal-table${goalEditing ? ' editing' : ''}`}>
         <thead>
           <tr>
             <th>목표</th>
@@ -268,10 +269,12 @@ export function Goals() {
             // 이름 있는 항목이 있으면 목표액 = 항목 합계(updateItems가 칸에 적어 둠), 직접 고칠 수 없다.
             const locked = draftItemsTotal(row.items) !== null
             const open = expanded.has(row.id)
-            const name = row.title.trim() || row.kind.trim() || '새 목표'
+            // 제목 자리: 타이틀, 없으면 저축 종류. 버튼 이름(aria-label)에도 같은 값을 쓴다.
+            const title = row.title.trim()
+            const name = title || row.kind.trim() || '새 목표'
             return (
               <Fragment key={row.id}>
-                <tr className={open ? 'goal-open' : undefined}>
+                <tr className={`goal-row${open ? ' goal-open' : ''}`}>
                   <td>
                     <div className="goal-name">
                       <button
@@ -303,8 +306,8 @@ export function Goals() {
                         </div>
                       ) : (
                         <div className="goal-name-text">
-                          <span>{row.title || row.kind}</span>
-                          {row.title && <span className="muted goal-kind">{row.kind}</span>}
+                          <span>{title || row.kind}</span>
+                          {title && <span className="muted goal-kind">{row.kind}</span>}
                         </div>
                       )}
                     </div>

@@ -877,7 +877,22 @@ tr[draggable='true'],
 .goal-table .amount-input {
   min-width: 4.8rem;
 }
-/* 펼친 상세 항목: 목표 표의 같은 열(금액·시기)을 쓰고, 이름은 펼침 버튼 너비만큼 들여 목표 이름과 맞춘다. */
+/* 편집 중 목표 행: 이름·종류 입력이 두 줄이라, 나머지 칸을 첫 줄(목표 이름)에 맞춰 위로 붙인다. */
+.goal-table.editing tr.goal-row td {
+  vertical-align: top;
+}
+.goal-table.editing tr.goal-row .goal-name {
+  align-items: flex-start;
+}
+/* 같은 줄의 입력 높이를 맞추고, 버튼(.row-btn min-height 30px)은 그 줄 가운데에 둔다. */
+.goal-table.editing tr.goal-row input {
+  height: 2.25rem;
+}
+.goal-table.editing tr.goal-row .row-btn {
+  margin-top: calc((2.25rem - 30px) / 2);
+}
+/* 펼친 상세 항목: 목표 표의 같은 열(금액·시기)을 쓰고, 이름은 펼침 버튼 너비만큼 들여 목표 이름과 맞춘다.
+   36px = 펼침 버튼(.row-btn min-width 30px) + .goal-name gap 6px. */
 .goal-table .goal-item-first {
   padding-left: calc(36px + 0.35rem);
 }
