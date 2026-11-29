@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Icon } from './Icon'
 
 /** 월 선택 드롭다운(목록은 스크롤). 네이티브 select 대신 높이 제어용. */
 export function MonthDropdown({
@@ -26,9 +27,12 @@ export function MonthDropdown({
         type="button"
         className="month-dd-btn"
         aria-label="월 선택"
+        aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
-        {value} ▾
+        <Icon name="calendar" size={16} />
+        {value}
+        <Icon name="chevron" size={14} />
       </button>
       {open && (
         <ul className="month-dd-list">

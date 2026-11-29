@@ -7,6 +7,7 @@ import { ISA_KIND, isaSavings, sumAsset } from '../domain/isa'
 import { newId, fmtMoney } from '../lib/util'
 import { useRowDnD } from '../lib/useRowDnD'
 import { LoadingOverlay } from './LoadingOverlay'
+import { Icon } from './Icon'
 
 interface AssetRow {
   id: string // React key. 기존 종류는 `k:kind`, 추가 행은 uuid.
@@ -183,6 +184,7 @@ export function Assets() {
           {editing ? (
             <>
               <button type="button" className="next-month" onClick={cancel} disabled={busy}>
+                <Icon name="close" size={16} />
                 취소
               </button>
               <button
@@ -191,11 +193,13 @@ export function Assets() {
                 onClick={save}
                 disabled={!dirty || busy}
               >
+                <Icon name="save" size={16} />
                 {busy ? '저장 중…' : '저장'}
               </button>
             </>
           ) : (
             <button type="button" className="next-month" onClick={() => setEditing(true)}>
+              <Icon name="edit" size={16} />
               편집
             </button>
           )}
@@ -231,9 +235,10 @@ export function Assets() {
                       type="button"
                       className="row-btn drag-handle"
                       title="드래그로 순서 변경"
+                      aria-label="드래그로 순서 변경"
                       {...dnd.handle(i)}
                     >
-                      ≡
+                      <Icon name="grip" size={16} />
                     </button>
                     <input
                       className="item-input"
@@ -274,9 +279,10 @@ export function Assets() {
                       type="button"
                       className="row-btn row-del"
                       title="삭제"
+                      aria-label="삭제"
                       onClick={() => removeRow(row.id)}
                     >
-                      ✕
+                      <Icon name="trash" size={16} />
                     </button>
                   )}
                 </td>
@@ -307,7 +313,8 @@ export function Assets() {
             <tr>
               <td colSpan={PERSONS.length + 2}>
                 <button type="button" className="add-row" onClick={addRow}>
-                  + 항목 추가
+                  <Icon name="plus" size={16} />
+                  항목 추가
                 </button>
                 <datalist id="asset-kinds">
                   {unusedKinds().map((k) => (

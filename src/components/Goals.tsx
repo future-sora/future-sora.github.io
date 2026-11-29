@@ -6,6 +6,7 @@ import { isaValuation } from '../domain/aggregate'
 import { ISA_KIND, isaSavings, sumAsset } from '../domain/isa'
 import { newId, currentMonth, fmtMoney } from '../lib/util'
 import { LoadingOverlay } from './LoadingOverlay'
+import { Icon } from './Icon'
 
 interface GoalRow {
   id: string // React key. 기존 목표는 goal.id, 추가 행은 uuid.
@@ -178,6 +179,7 @@ export function Goals() {
           {goalEditing ? (
             <>
               <button type="button" className="next-month" onClick={cancelGoals} disabled={gbusy}>
+                <Icon name="close" size={16} />
                 취소
               </button>
               <button
@@ -186,11 +188,13 @@ export function Goals() {
                 onClick={saveGoals}
                 disabled={!gdirty || gbusy}
               >
+                <Icon name="save" size={16} />
                 {gbusy ? '저장 중…' : '저장'}
               </button>
             </>
           ) : (
             <button type="button" className="next-month" onClick={() => setGoalEditing(true)}>
+              <Icon name="edit" size={16} />
               편집
             </button>
           )}
@@ -265,9 +269,10 @@ export function Goals() {
                       type="button"
                       className="row-btn row-del"
                       title="삭제"
+                      aria-label="삭제"
                       onClick={() => removeGoalRow(row.id)}
                     >
-                      ✕
+                      <Icon name="trash" size={16} />
                     </button>
                   </td>
                 ) : (
@@ -293,7 +298,8 @@ export function Goals() {
             <tr>
               <td colSpan={4}>
                 <button type="button" className="add-row" onClick={addGoalRow}>
-                  + 목표 추가
+                  <Icon name="plus" size={16} />
+                  목표 추가
                 </button>
                 <datalist id="goal-kinds">
                   {goalKindOptions.map((k) => (
@@ -314,6 +320,7 @@ export function Goals() {
           {rateEditing ? (
             <>
               <button type="button" className="next-month" onClick={cancelRates} disabled={rbusy}>
+                <Icon name="close" size={16} />
                 취소
               </button>
               <button
@@ -322,11 +329,13 @@ export function Goals() {
                 onClick={saveRateRows}
                 disabled={!rdirty || rbusy}
               >
+                <Icon name="save" size={16} />
                 {rbusy ? '저장 중…' : '저장'}
               </button>
             </>
           ) : (
             <button type="button" className="next-month" onClick={() => setRateEditing(true)}>
+              <Icon name="edit" size={16} />
               편집
             </button>
           )}

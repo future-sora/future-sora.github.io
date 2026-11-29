@@ -8,6 +8,7 @@ import { newId, currentMonth, fmtMoney } from '../lib/util'
 import { MonthDropdown } from './MonthDropdown'
 import { useRowDnD } from '../lib/useRowDnD'
 import { LoadingOverlay } from './LoadingOverlay'
+import { Icon } from './Icon'
 
 const TYPES: EntryType[] = ['소득', '소비']
 
@@ -307,6 +308,7 @@ export function MonthlyView() {
               onClick={startEntry}
               title="최신 달 기준으로 새 달을 입력"
             >
+              <Icon name="plus" size={16} />
               추가
             </button>
           )}
@@ -320,6 +322,7 @@ export function MonthlyView() {
                 onClick={cancel}
                 disabled={busy}
               >
+                <Icon name="close" size={16} />
                 취소
               </button>
               <button
@@ -328,6 +331,7 @@ export function MonthlyView() {
                 disabled={!dirty || busy}
                 className="save-btn"
               >
+                <Icon name="save" size={16} />
                 {busy ? '저장 중…' : '저장'}
               </button>
             </>
@@ -339,6 +343,7 @@ export function MonthlyView() {
                   className="next-month"
                   onClick={() => setEditing(true)}
                 >
+                  <Icon name="edit" size={16} />
                   편집
                 </button>
                 <button
@@ -346,6 +351,7 @@ export function MonthlyView() {
                   className="next-month danger"
                   onClick={deleteMonth}
                 >
+                  <Icon name="trash" size={16} />
                   삭제
                 </button>
               </>
@@ -358,14 +364,19 @@ export function MonthlyView() {
 
       {!showTables ? (
         <div className="empty-month">
-          <img className="empty-photo" src="/img/char-empty.png" alt="" />
+          <img className="empty-photo" src="/img/char-empty-v2.webp" alt="" />
           <p className="muted">저장된 데이터가 없어요. ‘추가’로 시작해 보세요!</p>
         </div>
       ) : (
         <>
           {TYPES.map((type) => (
             <div key={type} className="grid-block">
-              <h3>{type}</h3>
+              <h3 className="grid-heading">
+                <span className={`flow-icon ${type === '소비' ? 'flow-icon-out' : ''}`}>
+                  <Icon name={type === '소득' ? 'income' : 'expense'} size={16} />
+                </span>
+                {type}
+              </h3>
               <table className="grid">
                 <thead>
                   <tr>
@@ -398,9 +409,10 @@ export function MonthlyView() {
                               type="button"
                               className="row-btn drag-handle"
                               title="드래그로 순서 변경"
+                              aria-label="드래그로 순서 변경"
                               {...dnd.handle({ type, i })}
                             >
-                              ≡
+                              <Icon name="grip" size={16} />
                             </button>
                             <input
                               className="item-input"
@@ -437,9 +449,10 @@ export function MonthlyView() {
                             type="button"
                             className="row-btn row-del"
                             title="삭제"
+                            aria-label="삭제"
                             onClick={() => removeRow(type, row.id)}
                           >
-                            ✕
+                            <Icon name="trash" size={16} />
                           </button>
                         </td>
                       )}
@@ -455,7 +468,8 @@ export function MonthlyView() {
                           className="add-row"
                           onClick={() => addRow(type)}
                         >
-                          + 항목 추가
+                          <Icon name="plus" size={16} />
+                          항목 추가
                         </button>
                         <datalist id={`cat-${type}`}>
                           {unusedFor(type).map((i) => (
@@ -473,7 +487,7 @@ export function MonthlyView() {
           <div className="summary">
             <div className="summary-head">
               <h3>{month} 집계 (만원)</h3>
-              <img className="summary-photo" src="/img/char-vee.png" alt="" />
+              <img className="summary-photo" src="/img/char-vee-v2.webp" alt="" />
             </div>
             <table>
               <thead>

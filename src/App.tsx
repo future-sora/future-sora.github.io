@@ -1,10 +1,11 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import { useAuth } from './auth/AuthContext'
 import { DataProvider, useData } from './data/DataContext'
 import { MonthlyView } from './components/MonthlyView'
 import { Assets } from './components/Assets'
 import { Goals } from './components/Goals'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { Icon, type IconName } from './components/Icon'
 import { errMsg } from './lib/util'
 import './App.css'
 
@@ -32,7 +33,7 @@ function App() {
     return (
       <main className="auth">
         <div className="auth-brand">
-          <img className="auth-photo" src="/img/char-login.png" alt="우리 커플 캐릭터" />
+          <img className="auth-photo" src="/img/char-login-v2.webp" width="210" height="210" alt="우리 커플 캐릭터" />
           <h1>가계부</h1>
         </div>
         {bootstrapping ? (
@@ -66,17 +67,23 @@ function App() {
   )
 }
 
-const TABS: { key: Tab; label: string }[] = [
-  { key: 'goals', label: '목표' },
-  { key: 'monthly', label: '월별 입력' },
-  { key: 'assets', label: '자산' },
-  { key: 'dashboard', label: '대시보드' },
+const TABS: { key: Tab; label: string; icon: IconName }[] = [
+  { key: 'goals', label: '목표', icon: 'target' },
+  { key: 'monthly', label: '월별 입력', icon: 'calendar' },
+  { key: 'assets', label: '자산', icon: 'wallet' },
+  { key: 'dashboard', label: '대시보드', icon: 'chart' },
 ]
 
 function Shell() {
   const { email, person, signOut, signIn } = useAuth()
   const { loaded, loading, error, reload, clearError } = useData()
   const [tab, setTab] = useState<Tab>('goals')
+  const monthlyTab = useRef<HTMLButtonElement>(null)
+
+  function goToMonthly() {
+    setTab('monthly')
+    monthlyTab.current?.focus()
+  }
 
   async function retryLogin() {
     clearError()
@@ -87,11 +94,31 @@ function Shell() {
     }
   }
 
+  const errorBanner = error ? (
+    <div className={loaded ? 'error-banner' : 'error-banner initial-state initial-error'}>
+      <span className="error" role="alert">오류: {error}</span>
+      <span className="banner-actions">
+        <button
+          type="button"
+          onClick={() => {
+            clearError()
+            void reload()
+          }}
+        >
+          새로고침
+        </button>
+        <button type="button" onClick={retryLogin}>
+          다시 로그인
+        </button>
+      </span>
+    </div>
+  ) : null
+
   return (
     <div className="app">
       <header className="app-header">
         <div className="brand">
-          <img className="brand-photo" src="/img/char-head.png" alt="" />
+          <img className="brand-photo" src="/img/char-head-female.webp" alt="" />
           <h1>가계부</h1>
         </div>
         <div className="userbar">
@@ -109,52 +136,39 @@ function Shell() {
           <button
             key={t.key}
             type="button"
+            ref={t.key === 'monthly' ? monthlyTab : undefined}
             className={tab === t.key ? 'active' : ''}
+            aria-current={tab === t.key ? 'page' : undefined}
             onClick={() => setTab(t.key)}
           >
+            <span className="tab-icon">
+              <Icon name={t.icon} size={20} />
+            </span>
             {t.label}
           </button>
         ))}
       </nav>
 
       {loaded && loading && <p className="muted">불러오는 중…</p>}
-      {error && (
-        <div className="error-banner">
-          <span className="error">오류: {error}</span>
-          <span className="banner-actions">
-            <button
-              type="button"
-              onClick={() => {
-                clearError()
-                void reload()
-              }}
-            >
-              새로고침
-            </button>
-            <button type="button" onClick={retryLogin}>
-              다시 로그인
-            </button>
-          </span>
-        </div>
-      )}
+      {loaded && errorBanner}
 
       <main className="content">
-        {/* 첫 로드 전 빈 배열은 '데이터 없음'이 아니므로 화면 대신 로딩을 보여준다(실패하면 위 오류 배너만). */}
+        {/* 첫 로드 전에는 데이터 화면 대신 로딩 또는 오류를 보여준다. */}
         {loaded ? (
           <ErrorBoundary>
             {tab === 'goals' && <Goals />}
             {tab === 'monthly' && <MonthlyView />}
             {tab === 'dashboard' && (
               <Suspense fallback={<p className="muted">차트 로딩…</p>}>
-                <Dashboard />
+                <Dashboard onGoToMonthly={goToMonthly} />
               </Suspense>
             )}
             {tab === 'assets' && <Assets />}
           </ErrorBoundary>
         ) : (
-          !error && (
-            <div className="initial-loading" role="status">
-              <img className="loading-img" src="/img/char-head.png" alt="" />
+          errorBanner ?? (
+            <div className="initial-state initial-loading" role="status">
+              <img className="loading-img" src="/img/char-head-v2.webp" alt="" />
               <p className="muted">불러오는 중…</p>
             </div>
           )

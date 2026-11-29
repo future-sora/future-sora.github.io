@@ -16,7 +16,7 @@ export function LoadingOverlay({ show, label = '저장 중…' }: { show: boolea
   return (
     <div className="loading-overlay" role="alertdialog" aria-busy="true" aria-label={label}>
       <div className="loading-box">
-        <img className="loading-img" src="/img/char-head.png" alt="" />
+        <img className="loading-img" src="/img/char-head-v2.webp" alt="" />
         <p>{label}</p>
       </div>
     </div>

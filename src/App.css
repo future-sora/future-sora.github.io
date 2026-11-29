@@ -19,8 +19,6 @@
   width: 210px;
   max-width: 70vw;
   height: auto;
-  border-radius: 22px;
-  box-shadow: var(--shadow-pop);
   animation: float 3.6s ease-in-out infinite;
 }
 .auth-brand h1 {
@@ -88,6 +86,35 @@
 }
 
 /* ---------- 셸 ---------- */
+.icon {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+  pointer-events: none;
+}
+
+.tabs button,
+.next-month,
+.save-btn,
+.add-row,
+.month-dd-btn,
+.row-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.tabs button,
+.month-dd-btn {
+  white-space: nowrap;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
 .app {
   max-width: 900px;
   margin: 0 auto;
@@ -110,10 +137,7 @@
 .brand-photo {
   width: 42px;
   height: 42px;
-  border-radius: 50%;
-  object-fit: cover;
-  object-position: center 28%;
-  box-shadow: var(--shadow);
+  object-fit: contain;
 }
 .brand h1 {
   margin: 0;
@@ -147,7 +171,7 @@
 .tabs button {
   background: var(--surface);
   border: 1px solid var(--border);
-  padding: 0.45rem 1rem;
+  padding: 0.35rem 0.85rem 0.35rem 0.45rem;
   color: var(--text);
   border-radius: 999px;
   font-family: var(--display);
@@ -163,6 +187,35 @@
   border-color: transparent;
   color: var(--on-accent);
   box-shadow: var(--shadow);
+}
+.tab-icon,
+.flow-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  color: var(--accent-strong);
+  background: var(--accent-bg);
+}
+.tabs button.active .tab-icon {
+  color: var(--on-accent);
+  background: rgb(255 255 255 / 16%);
+}
+
+@media (max-width: 420px) {
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .tabs button {
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.4rem 0.15rem;
+    border-radius: 14px;
+    font-size: 0.85rem;
+  }
 }
 
 .content {
@@ -305,11 +358,9 @@ tbody tr {
   gap: 10px;
 }
 .summary-photo {
-  width: 74px;
-  height: 48px;
-  border-radius: 12px;
-  object-fit: cover;
-  box-shadow: var(--shadow);
+  width: 84px;
+  height: 56px;
+  object-fit: contain;
 }
 .month-picker {
   margin: 0;
@@ -346,6 +397,13 @@ tbody tr {
 }
 .month-dd-btn:hover {
   border-color: var(--accent);
+}
+.month-dd-btn .icon:last-child {
+  margin-left: auto;
+  transition: transform 0.14s ease;
+}
+.month-dd-btn[aria-expanded='true'] .icon:last-child {
+  transform: rotate(180deg);
 }
 .month-dd-list {
   position: absolute;
@@ -423,10 +481,7 @@ tbody tr {
 .empty-photo {
   width: 116px;
   height: 116px;
-  border-radius: 50%;
-  object-fit: cover;
-  object-position: center 22%;
-  box-shadow: var(--shadow);
+  object-fit: contain;
   animation: float 3.6s ease-in-out infinite;
 }
 .save-btn:disabled {
@@ -444,6 +499,20 @@ tbody tr {
 }
 .grid-block h3 {
   margin: 0 0 0.25rem;
+}
+.grid-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.flow-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+}
+.flow-icon-out {
+  color: #914e24;
+  background: #f8e8d7;
 }
 .grid th:first-child,
 .grid td:first-child {
@@ -515,6 +584,25 @@ tbody tr {
 }
 
 /* ---------- 대시보드 ---------- */
+.dashboard-empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 2rem 1.25rem;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.dashboard-empty h2,
+.dashboard-empty p {
+  margin: 0;
+}
+.dashboard-empty .save-btn {
+  margin-top: 0.5rem;
+  min-height: 44px;
+}
+
 .chart-head {
   display: flex;
   justify-content: space-between;
@@ -628,7 +716,9 @@ textarea {
 }
 .row-btn {
   flex: none;
-  padding: 2px 7px;
+  min-width: 30px;
+  min-height: 30px;
+  padding: 5px;
   font-size: 0.8rem;
   line-height: 1.2;
   border: 1px solid var(--border);
@@ -643,7 +733,15 @@ textarea {
 .row-del {
   color: var(--error);
 }
+.row-del:hover {
+  background: #fbe9e5;
+  border-color: #ecc6bf;
+  color: #973e34;
+}
 .drag-handle {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text);
   cursor: grab;
 }
 .drag-handle:active {
@@ -700,13 +798,41 @@ tr[draggable='true'],
   font-weight: 600;
   color: var(--text-h);
 }
-/* 첫 데이터 로드 중(본문 자리, 오버레이 없이) */
+/* 첫 로드의 안내는 화면 중앙에 두고, 낮은 화면에서는 헤더 아래에 배치합니다. */
+.initial-state {
+  width: min(100%, 28rem);
+  margin: 0.5rem auto;
+  text-align: center;
+}
+.initial-error {
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.85rem;
+  padding: 1.5rem 1rem;
+  overflow-wrap: anywhere;
+}
+.initial-error .banner-actions {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+@media (min-height: 34rem) {
+  .initial-state {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: min(calc(100% - 2rem), 28rem);
+    max-height: calc(100% - 20rem);
+    margin: 0;
+    overflow: auto;
+    transform: translate(-50%, -50%);
+  }
+}
 .initial-loading {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 0.6rem;
-  padding: 2.25rem 0;
+  padding: 1rem 0;
 }
 @keyframes bob {
   0%,

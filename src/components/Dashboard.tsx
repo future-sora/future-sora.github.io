@@ -22,7 +22,7 @@ import {
 import { currentMonth } from '../lib/util'
 import { MonthDropdown } from './MonthDropdown'
 
-export function Dashboard() {
+export function Dashboard({ onGoToMonthly }: { onGoToMonthly: () => void }) {
   const { ledger } = useData()
   const months = useMemo(() => listMonths(ledger), [ledger])
   const [month, setMonth] = useState(() => months[0] ?? currentMonth())
@@ -39,9 +39,14 @@ export function Dashboard() {
 
   if (ledger.length === 0) {
     return (
-      <p className="muted">
-        데이터가 없습니다. ‘월별 입력’에서 항목을 추가하면 차트가 표시됩니다.
-      </p>
+      <section className="dashboard-empty" aria-labelledby="dashboard-empty-title">
+        <img src="/img/char-empty-v2.webp" width="96" height="96" alt="" />
+        <h2 id="dashboard-empty-title">아직 기록이 없어요</h2>
+        <p>수입과 지출을 기록하면 달마다 돈의 흐름을 볼 수 있어요.</p>
+        <button type="button" className="save-btn" onClick={onGoToMonthly}>
+          월별 입력으로
+        </button>
+      </section>
     )
   }
 

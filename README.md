@@ -25,6 +25,12 @@ npm run lint     # oxlint
 ## 배포
 `main` 푸시 시 GitHub Actions가 GitHub Pages로 자동 배포한다 (`.github/workflows/deploy.yml`).
 
+## UI 아이콘
+- 브라우저 탭에는 `public/img/favicon-ledger.svg`의 청록색 가계부 아이콘을 사용한다.
+- 메뉴·편집 도구는 `src/components/Icon.tsx`의 SVG 아이콘을 공유한다.
+- 24px viewBox와 기본 1.75px 선 굵기, `currentColor`를 사용하며 화면에서는 14–20px로 표시한다. 메뉴는 옅은 배경을 더하고 편집 도구는 선 위주로 표시한다.
+- 아이콘은 장식용이며 버튼의 텍스트를 유지한다. 아이콘만 있는 버튼에는 `aria-label`을 지정한다.
+
 ## 인증·데이터
 - 구글 OAuth(GIS)로 로그인한 계정 권한으로 비공개 시트를 읽고 쓴다.
 - 앱은 시트에 `ledger` / `assets` / `goals` 탭이 없으면 자동 생성한다.
