@@ -841,3 +841,77 @@ tr[draggable='true'],
     transform: translateY(-10px) rotate(3deg);
   }
 }
+
+/* 목표: 이름 셀(펼침 버튼 + 이름·종류) · 상세 항목 */
+.goal-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.goal-toggle .icon {
+  transform: rotate(-90deg);
+  transition: transform 0.14s ease;
+}
+.goal-toggle[aria-expanded='true'] .icon {
+  transform: none;
+}
+.goal-name-text,
+.goal-name-inputs {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.goal-name-inputs {
+  gap: 4px;
+}
+.goal-kind {
+  font-size: 0.78rem;
+}
+/* 좁은 화면(375px)에서 날짜 입력이 폭을 다 가져가 다른 입력이 찌그러지지 않게
+   이름·금액 입력에 최소 폭을 두고, 아래 미디어 쿼리에서 첫 열 고정 폭을 푼다. */
+.goal-table .item-input {
+  min-width: 4.5rem;
+}
+.goal-table .amount-input {
+  min-width: 4.8rem;
+}
+/* 펼친 상세 항목: 목표 표의 같은 열(금액·시기)을 쓰고, 이름은 펼침 버튼 너비만큼 들여 목표 이름과 맞춘다. */
+.goal-table .goal-item-first {
+  padding-left: calc(36px + 0.35rem);
+}
+.goal-table tr.goal-open td,
+.goal-item-row td,
+.goal-item-head th {
+  border-bottom: none;
+}
+.goal-item-row td,
+.goal-item-head th {
+  padding-top: 0.15rem;
+  padding-bottom: 0.15rem;
+  font-size: 0.82rem;
+}
+.goal-item-head th {
+  font-size: 0.75rem;
+}
+.goal-table tr.goal-group-end td {
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+.goal-table tbody tr.goal-group-end:last-child td {
+  border-bottom: none;
+}
+@media (max-width: 600px) {
+  .goal-table th:first-child,
+  .goal-table td:first-child {
+    width: auto;
+  }
+  .goal-table td {
+    padding-left: 0.2rem;
+    padding-right: 0.2rem;
+  }
+  .goal-table .goal-item-first {
+    padding-left: calc(36px + 0.2rem);
+  }
+}

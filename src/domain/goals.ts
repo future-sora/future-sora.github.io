@@ -28,6 +28,21 @@ export function itemsTotal(items: readonly GoalItem[]): number {
 }
 
 /**
+ * 편집 중 항목의 합계(만원). 이름 있는 항목이 없으면 null — 목표액을 직접 입력하는 상태.
+ * 아직 숫자가 아닌 금액은 0으로 센다(저장 때 draftsToGoals가 오류로 막는다).
+ */
+export function draftItemsTotal(items: readonly GoalItemDraft[]): number | null {
+  const named = items.filter((i) => i.name.trim() !== '')
+  if (named.length === 0) return null
+  return itemsTotal(
+    named.map((i) => {
+      const amount = Number(i.amount)
+      return { name: i.name, amount: Number.isFinite(amount) ? amount : 0, date: i.date }
+    }),
+  )
+}
+
+/**
  * 편집 행 → 저장할 목표 목록. 첫 오류에서 멈추고 그 문구를 돌려준다.
  * - 종류 없는 행은 항목째 건너뜀. 이름 없는 항목은 건너뜀.
  * - 남은 항목이 있으면 목표액 = 항목 합계, 없으면 직접 입력한 목표액.

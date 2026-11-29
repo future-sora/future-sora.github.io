@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { itemsTotal, draftsToGoals, type GoalDraft } from './goals'
+import { itemsTotal, draftItemsTotal, draftsToGoals, type GoalDraft } from './goals'
 import { goalProgress } from './aggregate'
 
 let seq = 0
@@ -158,5 +158,31 @@ describe('진행률 기준 (AC13)', () => {
       }),
     ])
     expect(goalProgress(g, 3030)).toBeCloseTo(0.1)
+  })
+})
+
+describe('draftItemsTotal — 편집 중 목표액 잠금·표시 (AC4·AC5)', () => {
+  it('이름 있는 항목이 없으면 null(직접 입력)', () => {
+    expect(draftItemsTotal([])).toBeNull()
+    expect(draftItemsTotal([{ name: ' ', amount: '100', date: '' }])).toBeNull()
+  })
+  it('이름 있는 항목 금액 합계, 아직 숫자가 아닌 금액은 0으로 셈', () => {
+    expect(
+      draftItemsTotal([
+        { name: '잔금', amount: '30000', date: '' },
+        { name: '이사비', amount: '300', date: '' },
+        { name: '', amount: '999', date: '' },
+        { name: '중도금', amount: '', date: '' },
+        { name: '기타', amount: 'abc', date: '' },
+      ]),
+    ).toBe(30300)
+  })
+  it('저장 결과의 목표액과 같은 규칙', () => {
+    const items = [
+      { name: '가', amount: '0.1', date: '' },
+      { name: '나', amount: '0.2', date: '' },
+    ]
+    const r = draftsToGoals([draft({ items })], makeId)
+    expect(r.ok && r.goals[0].targetAmount).toBe(draftItemsTotal(items))
   })
 })
