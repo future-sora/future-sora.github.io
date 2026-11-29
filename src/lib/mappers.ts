@@ -73,9 +73,9 @@ export interface GoalItemRow {
 export function rowToGoalItem(row: string[]): GoalItemRow | null {
   const [goalId, name, amountRaw, date = ''] = row
   if (!goalId || !name || (date !== '' && !isMonth(date))) return null
-  if (!amountRaw) return null // Number('')는 0이라 빈칸을 따로 거른다
   const amount = Number(amountRaw)
-  if (!Number.isFinite(amount)) return null
+  // 화면 저장 규칙(0보다 큰 숫자)과 맞춘다 — 0 이하는 시트를 손으로 고친 경우뿐. 빈칸은 0이라 같이 걸러진다.
+  if (!Number.isFinite(amount) || amount <= 0) return null
   return { goalId, item: { name, amount, date } }
 }
 
