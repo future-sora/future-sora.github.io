@@ -32,7 +32,7 @@ function buildGoalRows(goals: Goal[]): GoalRow[] {
     goalId: g.id,
     kind: g.kind,
     title: g.title,
-    targetAmount: fmtMoney(g.targetAmount),
+    targetAmount: String(g.targetAmount), // 편집 값은 반올림하지 않는다(그대로 저장될 수 있음)
     targetDate: g.targetDate,
     items: g.items.map((i) => ({
       id: newId(),
@@ -327,7 +327,7 @@ export function Goals() {
                         onChange={(e) => setGoalField(row.id, 'targetAmount', e.target.value)}
                       />
                     ) : (
-                      row.targetAmount
+                      fmtMoney(Number(row.targetAmount))
                     )}
                   </td>
                   <td>
