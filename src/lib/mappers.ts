@@ -7,6 +7,7 @@ import type {
   RateEntry,
   EntryType,
 } from '../domain/types'
+import { itemsTotal } from '../domain/goals'
 
 export const LEDGER_HEADER = ['id', 'month', 'person', 'type', 'item', 'amount']
 export const ASSETS_HEADER = ['id', 'person', 'kind', 'amount']
@@ -78,7 +79,10 @@ export function rowToGoalItem(row: string[]): GoalItemRow | null {
   return { goalId, item: { name, amount, date } }
 }
 
-/** 항목을 행 순서대로 각 목표에 붙인 새 목록. 없는 목표를 가리키는 항목은 버린다. */
+/**
+ * 항목을 행 순서대로 각 목표에 붙인 새 목록. 없는 목표를 가리키는 항목은 버린다.
+ * 항목이 있는 목표의 목표액은 항목 합계로 맞춘다(옛 앱·수동 수정으로 C열이 어긋나도).
+ */
 export function attachGoalItems(goals: Goal[], rows: GoalItemRow[]): Goal[] {
   const byGoal = new Map<string, GoalItem[]>()
   for (const { goalId, item } of rows) {
@@ -86,7 +90,10 @@ export function attachGoalItems(goals: Goal[], rows: GoalItemRow[]): Goal[] {
     if (list) list.push(item)
     else byGoal.set(goalId, [item])
   }
-  return goals.map((g) => ({ ...g, items: byGoal.get(g.id) ?? [] }))
+  return goals.map((g) => {
+    const items = byGoal.get(g.id)
+    return items ? { ...g, items, targetAmount: itemsTotal(items) } : { ...g, items: [] }
+  })
 }
 
 /** 저장할 항목 행: 목표 순서 → 항목 순서. 목록에 없는 목표의 항목은 생기지 않는다. */

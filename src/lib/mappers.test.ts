@@ -171,6 +171,15 @@ describe('goal_items 매핑 (AC3·AC7·AC8)', () => {
     expect(out[1].items.map((i) => i.name)).toEqual(['가'])
     expect(goals[0].items).toEqual([]) // 입력은 바꾸지 않음
   })
+  it('항목이 붙은 목표의 목표액은 시트 C열이 아니라 항목 합계 (AC4 — 옛 앱·수동 수정으로 어긋난 경우)', () => {
+    const stale = { ...goal('g1'), targetAmount: 999 }
+    const rows = [
+      { goalId: 'g1', item: { name: '잔금', amount: 30000, date: '2030-11' } },
+      { goalId: 'g1', item: { name: '이사비', amount: 300, date: '' } },
+    ]
+    expect(attachGoalItems([stale], rows)[0].targetAmount).toBe(30300)
+    expect(attachGoalItems([stale], [])[0].targetAmount).toBe(999) // 항목 0개면 C열 그대로
+  })
   it('저장 행 = 목표 순서 → 항목 순서. 목록에 없는(삭제된) 목표의 항목은 빠짐', () => {
     const g1 = { ...goal('g1'), items: [{ name: '잔금', amount: 30000, date: '2030-11' }, { name: '이사비', amount: 300, date: '' }] }
     const g2 = { ...goal('g2'), items: [{ name: '가', amount: 1, date: '' }] }

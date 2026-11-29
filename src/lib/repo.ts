@@ -59,7 +59,7 @@ export async function ensureTabs(): Promise<void> {
 // --- load ---
 /**
  * 앱 탭 전부를 batchGet 한 번으로 읽는다(시트 읽기 할당량: 사용자당 분당 60회).
- * 첫 줄이 헤더보다 짧은 탭(비었거나, 옛 4열 goals 헤더)은 헤더를 채운다
+ * 첫 줄이 빈 탭은 헤더를 채우고, 옛 4열 goals 헤더는 title까지 5열로 맞춘다
  * — 별도 헤더 확인 요청 없이 읽은 값으로 판단한다.
  */
 export async function loadAll(): Promise<{
@@ -72,7 +72,10 @@ export async function loadAll(): Promise<{
   const values = await batchGetValues(tabs.map((t) => t.range))
   await Promise.all(
     tabs
-      .filter((t, i) => (values[i][0]?.length ?? 0) < t.header.length)
+      .filter((t, i) => {
+        const len = values[i][0]?.length ?? 0
+        return len === 0 || (t === TABS.goals && len < t.header.length)
+      })
       .map((t) => updateValues(`${t.title}!A1`, [t.header])),
   )
   const [l, a, g, r, gi] = values
@@ -163,16 +166,13 @@ export async function deleteGoal(id: string): Promise<void> {
  * 목표와 항목 데이터 행을 통째로 다시 쓴다(헤더 유지). 행 순서 = entries 순서.
  * 항목은 entries의 것만 쓰므로 빠진(삭제된) 목표의 항목도 함께 사라진다.
  * 두 탭은 원자적이지 않다 — 한쪽만 실패해도 다시 저장하면 둘 다 재기록돼 맞춰진다.
+ * 차례로 쓴다: 병렬이면 한쪽 실패로 오류가 뜬 뒤에도 다른 쪽 요청이 남아 재저장과 겹칠 수 있다.
  */
 export async function rewriteGoals(entries: Goal[]): Promise<void> {
-  await Promise.all([
-    clearValues('goals!A2:E').then(() =>
-      appendRows(TABS.goals.range, entries.map(goalToRow)),
-    ),
-    clearValues('goal_items!A2:D').then(() =>
-      appendRows(TABS.goalItems.range, goalItemRows(entries)),
-    ),
-  ])
+  await clearValues('goals!A2:E')
+  await appendRows(TABS.goals.range, entries.map(goalToRow))
+  await clearValues('goal_items!A2:D')
+  await appendRows(TABS.goalItems.range, goalItemRows(entries))
 }
 
 // --- rates ---
