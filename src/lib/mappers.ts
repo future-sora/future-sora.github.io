@@ -12,7 +12,7 @@ export const LEDGER_HEADER = ['id', 'month', 'person', 'type', 'item', 'amount']
 export const ASSETS_HEADER = ['id', 'person', 'kind', 'amount']
 // group_id(소속 상위 목표)는 기존 4열 뒤에 붙인다(옛 4열 행·옛 앱과 호환).
 export const GOALS_HEADER = ['id', 'kind', 'target_amount', 'target_date', 'group_id']
-export const GOAL_GROUPS_HEADER = ['id', 'title', 'target_date']
+export const GOAL_GROUPS_HEADER = ['id', 'title', 'target_date', 'kinds']
 export const RATES_HEADER = ['person', 'rate']
 
 const isPerson = (v: string): v is Person =>
@@ -63,14 +63,26 @@ export function rowToGoal(row: string[]): Goal | null {
 }
 
 // --- goal_groups (상위 목표. 순서 = 탭의 행 순서) ---
+// kinds는 JSON 배열 문자열로 쓴다 — 자산 종류 이름에 쉼표가 들어갈 수 있어서(예: ISA (원금,저축)).
 export function groupToRow(g: GoalGroup): (string | number)[] {
-  return [g.id, g.title, g.targetDate]
+  return [g.id, g.title, g.targetDate, JSON.stringify(g.kinds)]
 }
 
+/** 옛 3열 행·빈 D열은 자산 없음. D열이 문자열 배열 JSON이 아니면(손으로 고친 경우) 행은 살리고 자산만 비운다. */
 export function rowToGroup(row: string[]): GoalGroup | null {
-  const [id, title, targetDate = ''] = row
+  const [id, title, targetDate = '', kindsRaw = ''] = row
   if (!id || !title || (targetDate !== '' && !isMonth(targetDate))) return null
-  return { id, title, targetDate }
+  return { id, title, targetDate, kinds: parseKinds(kindsRaw) }
+}
+
+function parseKinds(raw: string): string[] {
+  if (raw === '') return []
+  try {
+    const v: unknown = JSON.parse(raw)
+    return Array.isArray(v) && v.every((k) => typeof k === 'string') ? v : []
+  } catch {
+    return []
+  }
 }
 
 // --- rates (사람별 ISA 수익률 %) ---

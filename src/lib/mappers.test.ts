@@ -120,16 +120,27 @@ describe('goals 5열 · 옛 4열 호환 (AC10)', () => {
 
 describe('goal_groups 매핑 (AC1)', () => {
   it('헤더', () => {
-    expect(GOAL_GROUPS_HEADER).toEqual(['id', 'title', 'target_date'])
+    expect(GOAL_GROUPS_HEADER).toEqual(['id', 'title', 'target_date', 'kinds'])
   })
-  it('왕복 보존(시점 빈칸 포함)', () => {
-    const withDate: GoalGroup = { id: 'p1', title: '입주비용', targetDate: '2030-11' }
-    const noDate: GoalGroup = { id: 'p2', title: '여행', targetDate: '' }
+  it('왕복 보존(시점 빈칸, 쉼표 든 자산 종류 포함)', () => {
+    const withDate: GoalGroup = {
+      id: 'p1',
+      title: '입주비용',
+      targetDate: '2030-11',
+      kinds: ['예적금', 'ISA (원금,저축)'],
+    }
+    const noDate: GoalGroup = { id: 'p2', title: '여행', targetDate: '', kinds: [] }
     expect(rowToGroup(groupToRow(withDate).map(String))).toEqual(withDate)
     expect(rowToGroup(groupToRow(noDate).map(String))).toEqual(noDate)
   })
-  it('시트가 잘라 낸 빈 끝 열은 시점 없음', () => {
-    expect(rowToGroup(['p1', '입주비용'])).toEqual({ id: 'p1', title: '입주비용', targetDate: '' })
+  it('시트가 잘라 낸 빈 끝 열(옛 3열 행 포함)은 시점·자산 없음', () => {
+    const empty = { id: 'p1', title: '입주비용', targetDate: '', kinds: [] }
+    expect(rowToGroup(['p1', '입주비용'])).toEqual(empty)
+    expect(rowToGroup(['p1', '입주비용', ''])).toEqual(empty)
+  })
+  it('자산 칸이 손으로 망가지면 행은 살리고 자산만 비움', () => {
+    expect(rowToGroup(['p1', '입주비용', '', '예적금'])?.kinds).toEqual([])
+    expect(rowToGroup(['p1', '입주비용', '', '[1,"예적금"]'])?.kinds).toEqual([])
   })
   it.each([
     [['', '입주비용', ''], 'id 없음'],

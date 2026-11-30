@@ -22,7 +22,7 @@ function goal(over: Partial<GoalDraft> = {}): GoalDraft {
 }
 
 function group(over: Partial<GroupDraft> = {}): GroupDraft {
-  return { id: 'p1', title: '입주비용', targetDate: '2030-11', ...over }
+  return { id: 'p1', title: '입주비용', targetDate: '2030-11', kinds: [], ...over }
 }
 
 function ok(groups: GroupDraft[], goals: GoalDraft[]) {
@@ -40,7 +40,11 @@ function err(groups: GroupDraft[], goals: GoalDraft[]): string {
 describe('draftsToGoals — 상위 목표 (AC1)', () => {
   it('이름·시점 저장, 앞뒤 공백 제거', () => {
     const r = ok([group({ title: ' 입주비용 ', targetDate: ' 2030-11 ' })], [])
-    expect(r.groups).toEqual([{ id: 'p1', title: '입주비용', targetDate: '2030-11' }])
+    expect(r.groups).toEqual([{ id: 'p1', title: '입주비용', targetDate: '2030-11', kinds: [] }])
+  })
+  it('진행률에 넣을 자산 종류는 고른 그대로 저장(중복 제거)', () => {
+    const r = ok([group({ kinds: ['예적금', 'ISA', '예적금'] })], [])
+    expect(r.groups[0].kinds).toEqual(['예적금', 'ISA'])
   })
   it('시점은 비워도 됨', () => {
     expect(ok([group({ targetDate: '' })], []).groups[0].targetDate).toBe('')

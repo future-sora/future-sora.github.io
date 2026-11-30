@@ -33,7 +33,7 @@ const TABS = {
   assets: { title: 'assets', header: ASSETS_HEADER, range: 'assets!A:D' },
   goals: { title: 'goals', header: GOALS_HEADER, range: 'goals!A:E' },
   rates: { title: 'rates', header: RATES_HEADER, range: 'rates!A:B' },
-  goalGroups: { title: 'goal_groups', header: GOAL_GROUPS_HEADER, range: 'goal_groups!A:C' },
+  goalGroups: { title: 'goal_groups', header: GOAL_GROUPS_HEADER, range: 'goal_groups!A:D' },
 } as const
 
 const sheetIdCache = new Map<string, number>()
@@ -71,7 +71,8 @@ async function createMissingTabs(): Promise<void> {
 // --- load ---
 /**
  * 앱 탭 전부를 batchGet 한 번으로 읽는다(시트 읽기 할당량: 사용자당 분당 60회).
- * 첫 줄이 빈 탭은 헤더를 채우고, 옛 4열 goals 헤더는 group_id까지 5열로 맞춘다
+ * 첫 줄이 빈 탭은 헤더를 채우고, 열이 늘어난 탭(goals 4→5열 group_id, goal_groups 3→4열 kinds)의
+ * 옛 헤더는 새 헤더로 맞춘다
  * — 별도 헤더 확인 요청 없이 읽은 값으로 판단한다.
  */
 export async function loadAll(): Promise<{
@@ -87,7 +88,7 @@ export async function loadAll(): Promise<{
     tabs
       .filter((t, i) => {
         const len = values[i][0]?.length ?? 0
-        return len === 0 || (t === TABS.goals && len < t.header.length)
+        return len === 0 || ((t === TABS.goals || t === TABS.goalGroups) && len < t.header.length)
       })
       .map((t) => updateValues(`${t.title}!A1`, [t.header])),
   )
@@ -188,7 +189,7 @@ export async function deleteGoal(id: string): Promise<void> {
  * 차례로 쓴다: 병렬이면 한쪽 실패로 오류가 뜬 뒤에도 다른 쪽 요청이 남아 재저장과 겹칠 수 있다.
  */
 export async function rewriteGoals(groups: GoalGroup[], goals: Goal[]): Promise<void> {
-  await clearValues('goal_groups!A2:C')
+  await clearValues('goal_groups!A2:D')
   await appendRows(TABS.goalGroups.range, groups.map(groupToRow))
   await clearValues('goals!A2:E')
   await appendRows(TABS.goals.range, goals.map(goalToRow))

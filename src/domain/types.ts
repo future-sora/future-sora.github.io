@@ -23,6 +23,7 @@ export interface GoalGroup {
   id: string
   title: string
   targetDate: string // YYYY-MM, 없으면 ''
+  kinds: string[] // 진행률의 '모은 돈'으로 셀 자산 종류(사용자가 고름). 비면 진행률 없음.
 }
 
 export interface Goal {

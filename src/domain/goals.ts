@@ -5,6 +5,7 @@ export interface GroupDraft {
   id: string
   title: string
   targetDate: string // YYYY-MM 또는 ''
+  kinds: string[] // 진행률에 셀 자산 종류
 }
 
 /** 편집 중인 목표 행(입력 문자열 그대로). */
@@ -43,7 +44,7 @@ export function draftsToGoals(
     if (targetDate !== '' && !isMonth(targetDate)) {
       return { ok: false, error: `상위 목표 시점을 YYYY-MM으로 입력하세요. (${title})` }
     }
-    groups.push({ id: d.id, title, targetDate })
+    groups.push({ id: d.id, title, targetDate, kinds: [...new Set(d.kinds)] })
   }
   const groupIds = new Set(groups.map((g) => g.id))
 

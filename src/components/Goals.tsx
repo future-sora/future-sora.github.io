@@ -39,7 +39,7 @@ function buildGoalRows(goals: Goal[]): GoalRow[] {
 }
 
 function buildGroupRows(groups: GoalGroup[]): GroupDraft[] {
-  return groups.map((g) => ({ ...g }))
+  return groups.map((g) => ({ ...g, kinds: [...g.kinds] }))
 }
 
 function emptyGoalRow(): GoalRow {
@@ -137,11 +137,10 @@ export function Goals() {
   function targetOf(rows: readonly GoalRow[]): number {
     return sumTargets(rows.map((r) => ({ targetAmount: Number(r.targetAmount) || 0 })))
   }
-  // 상위 목표·전체 합계의 '모은 돈' = 전체 자산 합. ISA는 목표 진행률과 같은 평가금액으로 센다.
-  const savedTotal = useMemo(
-    () => assets.filter((a) => a.kind !== ISA_KIND).reduce((s, a) => s + a.amount, 0) + isaVal,
-    [assets, isaVal],
-  )
+  // 상위 목표의 '모은 돈' = 사용자가 고른 자산 종류의 현재값 합(ISA는 평가금액).
+  function savedOf(kinds: readonly string[]): number {
+    return kinds.reduce((s, k) => s + currentByKind(k), 0)
+  }
   // 진행률 원본이 있는 자산 종류(시트에 행이 있는 것). 없으면 0%가 아니라 '데이터 없음'.
   const assetKindsWithData = useMemo(
     () => new Set(assets.map((a) => a.kind).filter((k) => k !== ISA_KIND)),
@@ -170,6 +169,19 @@ export function Goals() {
     setGroupRows((gs) => gs.map((g) => (g.id === groupId ? { ...g, [field]: value } : g)))
     setGdirty(true)
   }
+  function toggleGroupKind(groupId: string, kind: string) {
+    setGroupRows((gs) =>
+      gs.map((g) =>
+        g.id !== groupId
+          ? g
+          : {
+              ...g,
+              kinds: g.kinds.includes(kind) ? g.kinds.filter((k) => k !== kind) : [...g.kinds, kind],
+            },
+      ),
+    )
+    setGdirty(true)
+  }
   function toggleCollapsed(groupId: string) {
     setCollapsed((s) => {
       const next = new Set(s)
@@ -186,7 +198,7 @@ export function Goals() {
     setGdirty(true)
   }
   function addGroupRow() {
-    setGroupRows((gs) => [...gs, { id: newId(), title: '', targetDate: '' }])
+    setGroupRows((gs) => [...gs, { id: newId(), title: '', targetDate: '', kinds: [] }])
     setGdirty(true)
   }
   // 상위 목표만 지우고 하위 목표는 따로 선 목표로 남긴다.
@@ -438,11 +450,34 @@ export function Goals() {
                       >
                         <Icon name="trash" size={16} />
                       </button>
+                    ) : group.kinds.length === 0 ? (
+                      <span className="muted">자산 미선택</span>
                     ) : (
-                      progressText(savedTotal, target)
+                      <span title={`진행률 기준: ${group.kinds.join(', ')}`}>
+                        {progressText(savedOf(group.kinds), target)}
+                      </span>
                     )}
                   </td>
                 </tr>
+                {goalEditing && (
+                  <tr className="goal-row goal-child goal-kinds-row">
+                    <td colSpan={4} className="goal-indent">
+                      <fieldset className="goal-kinds">
+                        <legend>진행률에 넣을 자산</legend>
+                        {[...new Set([...goalKindOptions, ...group.kinds])].map((k) => (
+                          <label key={k}>
+                            <input
+                              type="checkbox"
+                              checked={group.kinds.includes(k)}
+                              onChange={() => toggleGroupKind(group.id, k)}
+                            />
+                            {k}
+                          </label>
+                        ))}
+                      </fieldset>
+                    </td>
+                  </tr>
+                )}
                 {open && children.length === 0 && (
                   <tr className="goal-row goal-child goal-group-end">
                     <td colSpan={4} className="goal-indent muted">
@@ -488,7 +523,7 @@ export function Goals() {
               <td>전체 합계</td>
               <td className="num">{fmtMoney(totalTarget)}</td>
               <td></td>
-              <td className="num">{progressText(savedTotal, totalTarget)}</td>
+              <td></td>
             </tr>
           </tfoot>
         )}
