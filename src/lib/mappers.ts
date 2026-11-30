@@ -10,7 +10,7 @@ import type {
 
 export const LEDGER_HEADER = ['id', 'month', 'person', 'type', 'item', 'amount']
 export const ASSETS_HEADER = ['id', 'person', 'kind', 'amount']
-// title은 기존 4열 뒤에 붙인다(옛 4열 행·옛 앱과 호환).
+// group_id(소속 상위 목표)는 기존 4열 뒤에 붙인다(옛 4열 행·옛 앱과 호환).
 export const GOALS_HEADER = ['id', 'kind', 'target_amount', 'target_date', 'group_id']
 export const GOAL_GROUPS_HEADER = ['id', 'title', 'target_date']
 export const RATES_HEADER = ['person', 'rate']
