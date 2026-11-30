@@ -56,6 +56,15 @@ const paths = {
     </g>
   ),
   chevron: <path d="m6.5 9.5 5.5 5.5 5.5-5.5" />,
+  chevronLeft: <path d="m14.5 6.5-5.5 5.5 5.5 5.5" />,
+  chevronRight: <path d="m9.5 6.5 5.5 5.5-5.5 5.5" />,
+  info: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5" />
+      <circle cx="12" cy="8" r="1" fill="currentColor" stroke="none" />
+    </>
+  ),
 } as const
 
 export type IconName = keyof typeof paths

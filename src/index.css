@@ -1,17 +1,21 @@
 :root {
-  --text: #5c5650;
-  --text-h: #2b2a2e;
-  --bg: #f5f1eb;
-  --surface: #fffdf9;
-  --surface-2: #ece4d9;
-  --border: #e1d9cc;
-  --accent: #1a7a7d;
-  --accent-strong: #14605f;
-  --accent-bg: #e1edec;
+  --text: #5e4334;
+  --text-h: #3f2f28;
+  --bg: #faf7f4;
+  --surface: #fffefc;
+  --surface-2: #f3eee9;
+  --border: #e6ddd6;
+  --accent: #a65439;
+  --accent-strong: #853d29;
+  --accent-bg: var(--apricot);
   --accent-2: #efc39b;
   --error: #c15f54;
-  --muted: #998f85;
+  --muted: #6e5a50;
   --on-accent: #ffffff;
+  --apricot: #fce8dd;
+  --apricot-ink: #6e2e14;
+  --apricot-line: #e07a50;
+  --chart-income: #6b5069;
   --radius: 16px;
   --radius-sm: 10px;
   --shadow: 0 6px 18px rgba(80, 70, 60, 0.12);
@@ -35,9 +39,7 @@
 }
 body {
   margin: 0;
-  background:
-    radial-gradient(1200px 480px at 50% -160px, var(--accent-bg), transparent 70%),
-    var(--bg);
+  background: var(--bg);
   min-height: 100vh;
 }
 h1 {

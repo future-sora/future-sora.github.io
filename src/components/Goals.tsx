@@ -257,7 +257,7 @@ export function Goals() {
         <tbody>
           {goalRows.length === 0 && (
             <tr>
-              <td colSpan={4} className="muted">
+              <td colSpan={4} className="muted goals-empty">
                 {goalEditing ? '아래 + 로 목표를 추가하세요.' : '목표가 없습니다.'}
               </td>
             </tr>
@@ -483,10 +483,13 @@ export function Goals() {
           </tfoot>
         )}
       </table>
-      <p className="muted assets-note">ISA 목표는 두 사람 수익률을 적용한 평가금액 기준</p>
+      <p className="goals-note">
+        <Icon name="info" size={14} />
+        <span>ISA 목표 진행률은 입력한 수익률을 반영한 평가금액으로 계산해요.</span>
+      </p>
 
       {/* ISA 수익률 */}
-      <div className="monthly-top">
+      <div className="monthly-top goals-isa-heading">
         <h3>ISA 수익률</h3>
         <span className="monthly-actions">
           {rateEditing ? (
@@ -547,7 +550,10 @@ export function Goals() {
           </tr>
         </tbody>
       </table>
-      <p className="muted assets-note">ISA 원금에 적용할 평가 수익률(%). 손실이면 음수</p>
+      <p className="goals-note">
+        <Icon name="info" size={14} />
+        <span>ISA 원금에 적용할 수익률이에요. 손실은 음수로 입력해요.</span>
+      </p>
     </section>
   )
 }

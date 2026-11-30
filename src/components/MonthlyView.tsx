@@ -137,6 +137,10 @@ export function MonthlyView() {
     () => [...new Set([...listMonths(ledger), month])].sort().reverse(),
     [ledger, month],
   )
+  const monthIndex = monthOptions.indexOf(month)
+  const previousMonth = monthOptions[monthIndex + 1]
+  const nextMonth = monthOptions[monthIndex - 1]
+  const [year, monthNumber] = month.split('-')
   const hasData = useMemo(() => ledger.some((e) => e.month === month), [ledger, month])
   const inputs = editing || entering // 셀 편집 가능 상태(편집/신규)
   const showTables = hasData || entering // 표 표시(아니면 "데이터 없음" 메시지)
@@ -160,6 +164,8 @@ export function MonthlyView() {
   }, [ledger, month, entering, editing])
 
   const summary = useMemo(() => summarizeMonth(ledger, month), [ledger, month])
+  const { income, expense, savable } = summary.total
+  const overspent = Math.round((expense - income) * 10) / 10
 
   // 항목 추가 후보: 프리셋 + 지금껏 쓴 항목 중, 이 달 표에 아직 없는 것.
   const knownItems = useMemo(() => {
@@ -299,12 +305,37 @@ export function MonthlyView() {
     <section className="monthly">
       <LoadingOverlay show={busy} label={busyLabel} />
       <div className="monthly-top">
-        <span className="month-select-group">
-          <MonthDropdown value={month} options={monthOptions} onChange={selectMonth} />
+        <div className="month-select-group">
+          <button
+            type="button"
+            className="month-step"
+            aria-label="이전 달"
+            disabled={!previousMonth || inputs}
+            onClick={() => { if (previousMonth) selectMonth(previousMonth) }}
+          >
+            <Icon name="chevronLeft" size={16} />
+          </button>
+          <MonthDropdown
+            value={month}
+            displayValue={`${year}년 ${Number(monthNumber)}월`}
+            options={monthOptions}
+            onChange={selectMonth}
+          />
+          <button
+            type="button"
+            className="month-step"
+            aria-label="다음 달"
+            disabled={!nextMonth || inputs}
+            onClick={() => { if (nextMonth) selectMonth(nextMonth) }}
+          >
+            <Icon name="chevronRight" size={16} />
+          </button>
+        </div>
+        <div className="monthly-actions">
           {!inputs && (
             <button
               type="button"
-              className="next-month"
+              className="next-month add-month-btn"
               onClick={startEntry}
               title="최신 달 기준으로 새 달을 입력"
             >
@@ -312,8 +343,6 @@ export function MonthlyView() {
               추가
             </button>
           )}
-        </span>
-        <span className="monthly-actions">
           {inputs ? (
             <>
               <button
@@ -357,10 +386,22 @@ export function MonthlyView() {
               </>
             )
           )}
-        </span>
+        </div>
       </div>
 
       {formError && <p className="error">{formError}</p>}
+
+      {hasData && !inputs && (
+        <div className="monthly-savings">
+          <div className="monthly-savings-total">
+            <h2>{overspent > 0 ? '이번 달 초과 지출' : '이번 달 저축 가능액'}</h2>
+            <strong className={overspent > 0 ? 'overspent' : undefined}>
+              {fmtMoney(overspent > 0 ? overspent : savable)}만 원
+            </strong>
+          </div>
+          <p>두 사람 소득 {fmtMoney(income)}만 원 − 소비 {fmtMoney(expense)}만 원</p>
+        </div>
+      )}
 
       {!showTables ? (
         <div className="empty-month">
@@ -370,13 +411,11 @@ export function MonthlyView() {
       ) : (
         <>
           {TYPES.map((type) => (
-            <div key={type} className="grid-block">
-              <h3 className="grid-heading">
-                <span className={`flow-icon ${type === '소비' ? 'flow-icon-out' : ''}`}>
-                  <Icon name={type === '소득' ? 'income' : 'expense'} size={16} />
-                </span>
-                {type}
-              </h3>
+            <div key={type} className="monthly-grid">
+              <div className="monthly-grid-heading">
+                <h3>{type} <small>(만원)</small></h3>
+                {!inputs && <span>합계 {fmtMoney(type === '소득' ? income : expense)}만 원</span>}
+              </div>
               <table className="grid">
                 <thead>
                   <tr>

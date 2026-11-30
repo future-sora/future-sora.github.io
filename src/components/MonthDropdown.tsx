@@ -4,10 +4,12 @@ import { Icon } from './Icon'
 /** 월 선택 드롭다운(목록은 스크롤). 네이티브 select 대신 높이 제어용. */
 export function MonthDropdown({
   value,
+  displayValue = value,
   options,
   onChange,
 }: {
   value: string
+  displayValue?: string
   options: string[]
   onChange: (m: string) => void
 }) {
@@ -31,7 +33,7 @@ export function MonthDropdown({
         onClick={() => setOpen((o) => !o)}
       >
         <Icon name="calendar" size={16} />
-        {value}
+        {displayValue}
         <Icon name="chevron" size={14} />
       </button>
       {open && (

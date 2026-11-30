@@ -87,7 +87,7 @@ export function Dashboard({ onGoToMonthly }: { onGoToMonthly: () => void }) {
               type="monotone"
               dataKey="savable"
               name="최종저축"
-              stroke="#243b53"
+              stroke="var(--accent-strong)"
               strokeWidth={2}
               dot={{ r: 3 }}
             />
@@ -95,7 +95,7 @@ export function Dashboard({ onGoToMonthly }: { onGoToMonthly: () => void }) {
               type="monotone"
               dataKey="income"
               name="소득"
-              stroke="#0d9488"
+              stroke="var(--chart-income)"
               strokeWidth={2}
               dot={{ r: 3 }}
             />
@@ -110,7 +110,7 @@ export function Dashboard({ onGoToMonthly }: { onGoToMonthly: () => void }) {
               type="monotone"
               dataKey="rate"
               name="저축률"
-              stroke="#243b53"
+              stroke="var(--accent-strong)"
               strokeWidth={2}
               dot={{ r: 3 }}
             />
@@ -136,7 +136,7 @@ export function Dashboard({ onGoToMonthly }: { onGoToMonthly: () => void }) {
             <XAxis dataKey="item" fontSize={12} interval={0} angle={-30} textAnchor="end" height={60} />
             <YAxis fontSize={12} />
             <Tooltip />
-            <Bar dataKey="amount" name="지출" fill="#243b53" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="amount" name="지출" fill="var(--accent-strong)" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       )}

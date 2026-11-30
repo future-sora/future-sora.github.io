@@ -128,7 +128,7 @@ function Shell() {
     <div className="app">
       <header className="app-header">
         <div className="brand">
-          <img className="brand-photo" src="/img/char-brand-cozy.webp" width="48" height="48" alt="" />
+          <img className="brand-photo" src="/img/char-login-v2.webp" width="48" height="48" alt="" />
           <h1>가계부</h1>
         </div>
         <div className="userbar">
@@ -141,7 +141,7 @@ function Shell() {
         </div>
       </header>
 
-      <nav className="tabs">
+      <nav className="tabs" aria-label="주 메뉴">
         {TABS.map((t) => (
           <button
             key={t.key}

@@ -136,6 +136,7 @@ button:focus-visible {
 }
 .brand-photo {
   flex: none;
+  object-fit: contain;
 }
 .brand h1 {
   margin: 0;
@@ -161,58 +162,56 @@ button:focus-visible {
 }
 
 .tabs {
-  display: flex;
-  gap: 0.4rem;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.25rem;
   margin: 0.4rem 0 1rem;
+  padding: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
 }
 .tabs button {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  padding: 0.35rem 0.85rem 0.35rem 0.45rem;
+  min-height: 40px;
+  background: transparent;
+  border: 0;
+  padding: 0.25rem;
   color: var(--text);
-  border-radius: 999px;
-  font-family: var(--display);
-  transition: all 0.14s ease;
+  border-radius: 4px;
+  font-size: 0.875rem;
 }
 .tabs button:hover {
-  border-color: var(--accent);
-  color: var(--accent-strong);
-  transform: translateY(-1px);
+  background: var(--surface);
+  color: var(--text-h);
 }
 .tabs button.active {
-  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
-  border-color: transparent;
-  color: var(--on-accent);
-  box-shadow: var(--shadow);
+  background: var(--apricot);
+  color: var(--apricot-ink);
+  font-weight: 700;
 }
-.tab-icon,
-.flow-icon {
+.tab-icon {
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: 9px;
-  color: var(--accent-strong);
-  background: var(--accent-bg);
-}
-.tabs button.active .tab-icon {
-  color: var(--on-accent);
-  background: rgb(255 255 255 / 16%);
 }
 
-@media (max-width: 420px) {
-  .tabs {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .tabs button {
+@media (max-width: 560px) {
+  .app-header {
     flex-direction: column;
-    gap: 0.2rem;
-    padding: 0.4rem 0.15rem;
-    border-radius: 14px;
-    font-size: 0.85rem;
+    padding-bottom: 0.35rem;
+  }
+  .userbar {
+    max-width: 100%;
+    font-size: 0.75rem;
+  }
+  .userbar span {
+    overflow-wrap: anywhere;
+  }
+  .userbar button {
+    flex: none;
+  }
+  .tab-icon {
+    display: none;
   }
 }
 
@@ -372,6 +371,27 @@ tbody tr {
   flex-wrap: wrap;
   margin: 0.25rem 0 0.75rem;
 }
+.goals-isa-heading {
+  margin-top: 1.25rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border);
+}
+.grid .goals-empty {
+  padding: 0.85rem 0.4rem;
+  text-align: center;
+}
+.goals-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.3rem;
+  margin: 0.45rem 0 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+.goals-note .icon {
+  margin-top: 0.125rem;
+}
 .month-select-group {
   display: flex;
   gap: 0.5rem;
@@ -486,32 +506,128 @@ tbody tr {
   opacity: 0.5;
 }
 
-/* ---------- 그리드(편집 표) ---------- */
-.grid-block {
-  margin-top: 1rem;
+.monthly .monthly-top,
+.monthly .month-select-group,
+.monthly .monthly-actions {
+  gap: 0.25rem;
+}
+.monthly .monthly-actions {
+  flex-wrap: wrap;
+}
+.month-step {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 36px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  padding: 0.85rem 1.05rem 1rem;
+  border-radius: 6px;
+  color: var(--text);
 }
-.grid-block h3 {
-  margin: 0 0 0.25rem;
+.month-step:hover:not(:disabled) {
+  background: var(--surface-2);
 }
-.grid-heading {
+.month-step:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.monthly .month-dd-btn {
+  min-width: 0;
+  padding: 0.3rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  font-family: var(--sans);
+  font-weight: 700;
+  font-size: 0.875rem;
+}
+.monthly .month-dd-btn .icon:first-child {
+  display: none;
+}
+.monthly .next-month,
+.monthly .save-btn {
+  min-height: 36px;
+  padding: 0.25rem 0.55rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.monthly .add-month-btn {
+  background: var(--apricot);
+  color: var(--apricot-ink);
+}
+.monthly-savings {
+  padding-bottom: 0.65rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+.monthly-savings-total,
+.monthly-grid-heading {
   display: flex;
-  align-items: center;
-  gap: 0.45rem;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.2rem 0.75rem;
 }
-.flow-icon {
-  width: 24px;
-  height: 24px;
+.monthly-savings-total {
+  border-bottom: 2px solid var(--apricot-line);
+  padding-bottom: 0.25rem;
+}
+.monthly-savings-total h2,
+.monthly-grid-heading h3 {
+  margin: 0;
+  font: 700 0.95rem/1.4 var(--sans);
+}
+.monthly-savings-total strong {
+  font: 400 1.4rem/1.2 var(--display);
+  color: var(--text-h);
+  font-variant-numeric: tabular-nums;
+}
+.monthly-savings-total .overspent {
+  color: var(--apricot-ink);
+}
+.monthly-savings p,
+.monthly-grid-heading span,
+.monthly-grid-heading small {
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.monthly-grid {
+  margin-top: 1rem;
+}
+.monthly-grid .grid,
+.monthly .summary table {
+  border: 1px solid var(--border);
   border-radius: 8px;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  padding: 0;
+  background: var(--surface);
+  box-shadow: none;
 }
-.flow-icon-out {
-  color: #914e24;
-  background: #f8e8d7;
+.monthly-grid .grid thead,
+.monthly .summary thead {
+  background: var(--surface-2);
 }
+.monthly-grid .grid th,
+.monthly-grid .grid td {
+  padding: 0.4rem 0.55rem;
+}
+@media (max-width: 440px) {
+  .monthly .monthly-actions .icon {
+    display: none;
+  }
+  .monthly-grid .grid th,
+  .monthly-grid .grid td {
+    padding-inline: 0.3rem;
+  }
+}
+
+/* ---------- 그리드(편집 표) ---------- */
 .grid th:first-child,
 .grid td:first-child {
   width: 44%;
@@ -622,8 +738,8 @@ tbody tr {
   font-size: 0.9rem;
 }
 .metric-toggle button.active {
-  background: #243b53;
-  color: #fff;
+  background: var(--accent-strong);
+  color: var(--on-accent);
   font-weight: 600;
 }
 
