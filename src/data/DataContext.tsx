@@ -46,6 +46,8 @@ interface DataValue {
   goals: Goal[]
   rates: RateEntry[]
   reload: () => Promise<void>
+  /** 오류 배너의 새로고침: 탭 확인(없으면 생성)부터 다시 한 뒤 읽는다. 탭 생성이 실패했을 때도 풀린다. */
+  retryLoad: () => Promise<void>
   clearError: () => void
   ledgerOps: Ops<LedgerEntry>
   /** 여러 ledger 항목을 한 번에 추가(한 번만 재로드). 예: 새 달 정기항목 복제. */
@@ -170,6 +172,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
     goals,
     rates,
     reload,
+    retryLoad: async () => {
+      setFailure(null)
+      try {
+        await ensureTabs()
+      } catch (e) {
+        setFailure(toFailure(e))
+        return
+      }
+      await reload()
+    },
     clearError: () => setFailure(null),
     ledgerOps: makeOps(addLedger, updateLedger, deleteLedger),
     bulkAddLedger: async (entries) => {

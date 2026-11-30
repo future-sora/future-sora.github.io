@@ -85,7 +85,7 @@ const TABS: { key: Tab; label: string; icon: IconName }[] = [
 
 function Shell() {
   const { email, person, signOut, signIn } = useAuth()
-  const { loaded, loading, error, needsSignIn, reload, clearError } = useData()
+  const { loaded, loading, error, needsSignIn, retryLoad, clearError } = useData()
   const [tab, setTab] = useState<Tab>('goals')
   const monthlyTab = useRef<HTMLButtonElement>(null)
 
@@ -110,8 +110,7 @@ function Shell() {
         <button
           type="button"
           onClick={() => {
-            clearError()
-            void reload()
+            void retryLoad()
           }}
         >
           새로고침
