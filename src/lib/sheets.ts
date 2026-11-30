@@ -1,4 +1,4 @@
-import { getValidToken } from './googleAuth'
+import { AuthError, getValidToken } from './googleAuth'
 import { SPREADSHEET_ID } from '../config'
 
 const BASE = 'https://sheets.googleapis.com/v4/spreadsheets'
@@ -16,8 +16,8 @@ async function authedFetch(url: string, init?: RequestInit): Promise<Response> {
 }
 
 function httpError(action: string, status: number): Error {
-  if (status === 403) return new Error(`${action}: 권한 없음(시트 공유/스코프 확인)`)
-  if (status === 401) return new Error(`${action}: 인증 만료(다시 로그인 필요)`)
+  if (status === 403) return new AuthError(`${action}: 권한 없음(시트 공유/스코프 확인)`)
+  if (status === 401) return new AuthError(`${action}: 인증 만료(다시 로그인 필요)`)
   return new Error(`${action}: HTTP ${status}`)
 }
 

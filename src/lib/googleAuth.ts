@@ -145,6 +145,14 @@ export function requestToken(
   return p
 }
 
+/** 다시 로그인해야 풀리는 오류(토큰 만료·인증 거부·권한 없음). 화면은 '다시 로그인'을 안내한다. */
+export class AuthError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'AuthError'
+  }
+}
+
 /** 토큰이 만료돼 다시 로그인해야 할 때 보여 줄 문구. 데이터는 시트에 그대로 있다. */
 export const SESSION_EXPIRED_MESSAGE =
   '로그인이 만료됐어요. 다시 로그인하면 데이터가 그대로 다시 보여요.'
@@ -160,7 +168,7 @@ export async function getValidToken(): Promise<string> {
   try {
     return await requestToken('')
   } catch {
-    throw new Error(SESSION_EXPIRED_MESSAGE)
+    throw new AuthError(SESSION_EXPIRED_MESSAGE)
   }
 }
 

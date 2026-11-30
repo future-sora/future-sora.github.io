@@ -25,6 +25,7 @@ import {
   saveRates as saveRatesRepo,
 } from '../lib/repo'
 import { errMsg } from '../lib/util'
+import { AuthError } from '../lib/googleAuth'
 import type { LedgerEntry, AssetEntry, Goal, RateEntry } from '../domain/types'
 
 interface Ops<T> {
@@ -38,6 +39,8 @@ interface DataValue {
   /** 첫 로드가 끝났나. false인 동안 빈 배열은 '데이터 없음'이 아니라 '아직 모름'이다. */
   loaded: boolean
   error: string | null
+  /** error가 다시 로그인해야 풀리는 오류인가(토큰 만료·인증 거부·권한 없음). */
+  needsSignIn: boolean
   ledger: LedgerEntry[]
   assets: AssetEntry[]
   goals: Goal[]
@@ -65,11 +68,20 @@ interface DataValue {
 
 const DataCtx = createContext<DataValue | null>(null)
 
+interface Failure {
+  message: string
+  needsSignIn: boolean
+}
+
+function toFailure(e: unknown): Failure {
+  return { message: errMsg(e), needsSignIn: e instanceof AuthError }
+}
+
 export function DataProvider({ children }: { children: ReactNode }) {
   const { token } = useAuth()
   const [loading, setLoading] = useState(false)
   const [loaded, setLoaded] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [failure, setFailure] = useState<Failure | null>(null)
   const [ledger, setLedger] = useState<LedgerEntry[]>([])
   const [assets, setAssets] = useState<AssetEntry[]>([])
   const [goals, setGoals] = useState<Goal[]>([])
@@ -77,7 +89,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const reload = useCallback(async () => {
     setLoading(true)
-    setError(null)
+    setFailure(null)
     try {
       const all = await loadAll()
       setLedger(all.ledger)
@@ -86,7 +98,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       setRates(all.rates)
       setLoaded(true)
     } catch (e) {
-      setError(errMsg(e))
+      setFailure(toFailure(e))
     } finally {
       setLoading(false)
     }
@@ -103,14 +115,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
     let cancelled = false
     ;(async () => {
       setLoading(true)
-      setError(null)
+      setFailure(null)
       try {
         await ensureTabs()
         if (cancelled) return
         await reload()
       } catch (e) {
         if (!cancelled) {
-          setError(errMsg(e))
+          setFailure(toFailure(e))
           setLoading(false)
         }
       }
@@ -120,20 +132,25 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }
   }, [token, reload])
 
-  // 변경 후 재로드. 에러는 상태에 담고 다시 던져 호출부가 알 수 있게.
+  // 저장 실패는 화면마다 자기 문구로 알린다. 다시 로그인해야 풀리는 오류만 위쪽 배너로 올린다.
+  function failSave(e: unknown): never {
+    if (e instanceof AuthError) setFailure(toFailure(e))
+    throw e
+  }
+
+  // 변경 후 재로드. 에러는 다시 던져 호출부가 알 수 있게.
   function makeOps<T>(
     add: (x: T) => Promise<void>,
     update: (x: T) => Promise<void>,
     remove: (id: string) => Promise<void>,
   ): Ops<T> {
     const run = async (fn: () => Promise<void>) => {
-      setError(null)
+      setFailure(null)
       try {
         await fn()
         await reload()
       } catch (e) {
-        setError(errMsg(e))
-        throw e
+        failSave(e)
       }
     }
     return {
@@ -146,26 +163,26 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const value: DataValue = {
     loading,
     loaded,
-    error,
+    error: failure?.message ?? null,
+    needsSignIn: failure?.needsSignIn ?? false,
     ledger,
     assets,
     goals,
     rates,
     reload,
-    clearError: () => setError(null),
+    clearError: () => setFailure(null),
     ledgerOps: makeOps(addLedger, updateLedger, deleteLedger),
     bulkAddLedger: async (entries) => {
-      setError(null)
+      setFailure(null)
       try {
         await importLedger(entries)
         await reload()
       } catch (e) {
-        setError(errMsg(e))
-        throw e
+        failSave(e)
       }
     },
     applyLedgerChanges: async ({ creates, updates, deletes }) => {
-      setError(null)
+      setFailure(null)
       try {
         // 삭제 먼저(행 식별은 id 기반이라 순서 무관) → 수정 → 추가는 append.
         for (const id of deletes) await deleteLedger(id)
@@ -173,40 +190,36 @@ export function DataProvider({ children }: { children: ReactNode }) {
         if (creates.length > 0) await importLedger(creates)
         await reload()
       } catch (e) {
-        setError(errMsg(e))
-        throw e
+        failSave(e)
       }
     },
     assetOps: makeOps(addAsset, updateAsset, deleteAsset),
     rewriteAssets: async (entries) => {
-      setError(null)
+      setFailure(null)
       try {
         await rewriteAssetsRepo(entries)
         await reload()
       } catch (e) {
-        setError(errMsg(e))
-        throw e
+        failSave(e)
       }
     },
     goalOps: makeOps(addGoal, updateGoal, deleteGoal),
     rewriteGoals: async (entries) => {
-      setError(null)
+      setFailure(null)
       try {
         await rewriteGoalsRepo(entries)
         await reload()
       } catch (e) {
-        setError(errMsg(e))
-        throw e
+        failSave(e)
       }
     },
     saveRates: async (entries) => {
-      setError(null)
+      setFailure(null)
       try {
         await saveRatesRepo(entries)
         await reload()
       } catch (e) {
-        setError(errMsg(e))
-        throw e
+        failSave(e)
       }
     },
   }

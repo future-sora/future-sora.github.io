@@ -85,7 +85,7 @@ const TABS: { key: Tab; label: string; icon: IconName }[] = [
 
 function Shell() {
   const { email, person, signOut, signIn } = useAuth()
-  const { loaded, loading, error, reload, clearError } = useData()
+  const { loaded, loading, error, needsSignIn, reload, clearError } = useData()
   const [tab, setTab] = useState<Tab>('goals')
   const monthlyTab = useRef<HTMLButtonElement>(null)
 
@@ -116,9 +116,11 @@ function Shell() {
         >
           새로고침
         </button>
-        <button type="button" onClick={retryLogin}>
-          다시 로그인
-        </button>
+        {needsSignIn && (
+          <button type="button" onClick={retryLogin}>
+            다시 로그인
+          </button>
+        )}
       </span>
     </div>
   ) : null
