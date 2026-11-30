@@ -305,10 +305,7 @@ export function Goals() {
                           />
                         </div>
                       ) : (
-                        <div className="goal-name-text">
-                          <span>{title || row.kind}</span>
-                          {title && <span className="muted goal-kind">{row.kind}</span>}
-                        </div>
+                        <span className="goal-name-text">{title || row.kind}</span>
                       )}
                     </div>
                   </td>
