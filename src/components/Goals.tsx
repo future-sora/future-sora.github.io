@@ -6,7 +6,7 @@ import { isaValuation } from '../domain/aggregate'
 import { ISA_KIND, isaSavings, sumAsset } from '../domain/isa'
 import {
   draftsToGoals,
-  goalsSummary,
+  sumTargets,
   splitByGroup,
   type GoalDraft,
   type GroupDraft,
@@ -133,13 +133,15 @@ export function Goals() {
     if (kind === ISA_KIND) return isaVal
     return PERSONS.reduce((s, p) => s + sumAsset(assets, kind, p), 0)
   }
-  // 목표 여러 개의 합계. 편집 중 아직 숫자가 아닌 목표액은 0으로 센다.
-  function summarize(rows: readonly GoalRow[]) {
-    return goalsSummary(
-      rows.map((r) => ({ kind: r.kind, targetAmount: Number(r.targetAmount) || 0 })),
-      currentByKind,
-    )
+  // 목표 여러 개의 목표액 합계. 편집 중 아직 숫자가 아닌 목표액은 0으로 센다.
+  function targetOf(rows: readonly GoalRow[]): number {
+    return sumTargets(rows.map((r) => ({ targetAmount: Number(r.targetAmount) || 0 })))
   }
+  // 상위 목표·전체 합계의 '모은 돈' = 전체 자산 합. ISA는 목표 진행률과 같은 평가금액으로 센다.
+  const savedTotal = useMemo(
+    () => assets.filter((a) => a.kind !== ISA_KIND).reduce((s, a) => s + a.amount, 0) + isaVal,
+    [assets, isaVal],
+  )
   // 진행률 원본이 있는 자산 종류(시트에 행이 있는 것). 없으면 0%가 아니라 '데이터 없음'.
   const assetKindsWithData = useMemo(
     () => new Set(assets.map((a) => a.kind).filter((k) => k !== ISA_KIND)),
@@ -154,7 +156,7 @@ export function Goals() {
   )
   // 맨 아래 전체 합계는 최상위 줄(상위 목표 + 따로 선 목표)이 2개 이상일 때만.
   const topLevelCount = groupRows.length + loose.length
-  const total = summarize(goalRows)
+  const totalTarget = targetOf(goalRows)
 
   function setGoalField(
     rowId: string,
@@ -306,9 +308,8 @@ export function Goals() {
           </td>
         ) : (
           <td className="num">
-            {row.kind !== ISA_KIND && !assetKindsWithData.has(row.kind) ? (
-              <span className="muted">자산 데이터 없음</span>
-            ) : (
+            {/* 자산 종류가 아닌 줄(분담금·이사비 같은 비용 항목)은 진행률을 비운다. */}
+            {row.kind !== ISA_KIND && !assetKindsWithData.has(row.kind) ? null : (
               <>
                 {fmtMoney(cur)} ({pct.toFixed(1)}%)
                 {row.kind === ISA_KIND && isaRateMissing && (
@@ -376,7 +377,7 @@ export function Goals() {
           )}
           {groupRows.map((group) => {
             const children = byGroup.get(group.id) ?? []
-            const sum = summarize(children)
+            const target = targetOf(children)
             // 편집 중에는 접어 둔 상위 목표도 펼친다 — 접힌 행의 입력·오류가 안 보이지 않게.
             const open = goalEditing || !collapsed.has(group.id)
             const title = group.title.trim() || '이름 없는 상위 목표'
@@ -412,7 +413,7 @@ export function Goals() {
                       )}
                     </div>
                   </td>
-                  <td className="num goal-sum">{fmtMoney(sum.target)}</td>
+                  <td className="num goal-sum">{fmtMoney(target)}</td>
                   <td>
                     {goalEditing ? (
                       <input
@@ -438,7 +439,7 @@ export function Goals() {
                         <Icon name="trash" size={16} />
                       </button>
                     ) : (
-                      progressText(sum.current, sum.target)
+                      progressText(savedTotal, target)
                     )}
                   </td>
                 </tr>
@@ -485,9 +486,9 @@ export function Goals() {
           <tfoot>
             <tr className="goal-total">
               <td>전체 합계</td>
-              <td className="num">{fmtMoney(total.target)}</td>
+              <td className="num">{fmtMoney(totalTarget)}</td>
               <td></td>
-              <td className="num">{progressText(total.current, total.target)}</td>
+              <td className="num">{progressText(savedTotal, totalTarget)}</td>
             </tr>
           </tfoot>
         )}

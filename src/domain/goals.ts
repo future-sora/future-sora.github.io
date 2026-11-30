@@ -87,17 +87,7 @@ export function splitByGroup<T extends { groupId: string }>(
   return { byGroup, loose }
 }
 
-/**
- * 목표 여러 개의 합계(만원). 목표액은 모두 더하고, 현재값은 저축 종류마다 한 번만 더한다
- * — 같은 종류 목표가 둘이면 같은 자산을 두 번 세게 되므로.
- */
-export function goalsSummary(
-  goals: readonly Pick<Goal, 'kind' | 'targetAmount'>[],
-  currentByKind: (kind: string) => number,
-): { target: number; current: number } {
-  const kinds = new Set(goals.map((g) => g.kind))
-  return {
-    target: roundSum(goals.reduce((s, g) => s + g.targetAmount, 0)),
-    current: roundSum([...kinds].reduce((s, k) => s + currentByKind(k), 0)),
-  }
+/** 목표액 합계(만원). 상위 목표 줄·전체 합계 줄의 목표액. */
+export function sumTargets(goals: readonly Pick<Goal, 'targetAmount'>[]): number {
+  return roundSum(goals.reduce((s, g) => s + g.targetAmount, 0))
 }

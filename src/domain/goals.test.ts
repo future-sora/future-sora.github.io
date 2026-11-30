@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   draftsToGoals,
-  goalsSummary,
+  sumTargets,
   splitByGroup,
   type GoalDraft,
   type GroupDraft,
@@ -92,32 +92,12 @@ describe('splitByGroup — 화면 배치 (AC8·AC11)', () => {
   })
 })
 
-describe('goalsSummary — 상위 목표·전체 합계 (AC3·AC9)', () => {
-  const current = (kind: string) => ({ 예적금: 600, 청약: 300 })[kind] ?? 0
-  it('목표액은 전부 더하고, 현재값은 종류별로 한 번만 더함', () => {
-    expect(
-      goalsSummary(
-        [
-          { kind: '예적금', targetAmount: 30300 },
-          { kind: '청약', targetAmount: 500 },
-          { kind: '예적금', targetAmount: 1000 }, // 같은 종류: 같은 자산을 두 번 세지 않는다
-        ],
-        current,
-      ),
-    ).toEqual({ target: 31800, current: 900 })
-  })
-  it('자산이 없는 종류는 0, 소수 합계 잡음 제거', () => {
-    expect(
-      goalsSummary(
-        [
-          { kind: '없는종류', targetAmount: 0.1 },
-          { kind: '청약', targetAmount: 0.2 },
-        ],
-        current,
-      ),
-    ).toEqual({ target: 0.3, current: 300 })
+describe('sumTargets — 상위 목표·전체 합계 목표액 (AC3·AC9)', () => {
+  it('목표액을 모두 더하고 소수 합계 잡음 제거', () => {
+    expect(sumTargets([{ targetAmount: 35000 }, { targetAmount: 300 }])).toBe(35300)
+    expect(sumTargets([{ targetAmount: 0.1 }, { targetAmount: 0.2 }])).toBe(0.3)
   })
   it('목표가 없으면 0', () => {
-    expect(goalsSummary([], current)).toEqual({ target: 0, current: 0 })
+    expect(sumTargets([])).toBe(0)
   })
 })
