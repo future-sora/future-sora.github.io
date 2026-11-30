@@ -242,8 +242,8 @@ export function Goals() {
               <input
                 className="item-input"
                 list="goal-kinds"
-                aria-label="저축 종류"
-                placeholder="종류 선택"
+                aria-label="항목"
+                placeholder="항목 이름(예: 이사비) 또는 저축 종류"
                 value={row.kind}
                 onChange={(e) => setGoalField(row.id, 'kind', e.target.value)}
               />
@@ -330,7 +330,7 @@ export function Goals() {
       {/* 목표 */}
       <div className="monthly-top">
         <h3>
-          목표 (종류별 진행률) <small>(만원)</small>
+          목표 <small>(만원)</small>
         </h3>
         <span className="monthly-actions">
           {goalEditing ? (
@@ -371,7 +371,7 @@ export function Goals() {
           {topLevelCount === 0 && (
             <tr>
               <td colSpan={4} className="muted goals-empty">
-                {goalEditing ? '아래 + 로 목표를 추가하세요.' : '목표가 없습니다.'}
+                {goalEditing ? '아래 + 로 항목을 추가하세요.' : '목표가 없습니다.'}
               </td>
             </tr>
           )}
@@ -393,7 +393,7 @@ export function Goals() {
                       <button
                         type="button"
                         className="row-btn goal-toggle"
-                        aria-label={`${title} 하위 목표`}
+                        aria-label={`${title} 하위 항목`}
                         aria-expanded={open}
                         disabled={goalEditing}
                         onClick={() => toggleCollapsed(group.id)}
@@ -432,7 +432,7 @@ export function Goals() {
                       <button
                         type="button"
                         className="row-btn row-del"
-                        title="상위 목표 삭제(하위 목표는 남음)"
+                        title="상위 목표 삭제(하위 항목은 남음)"
                         aria-label={`${title} 삭제`}
                         onClick={() => removeGroupRow(group.id)}
                       >
@@ -447,8 +447,8 @@ export function Goals() {
                   <tr className="goal-row goal-child goal-group-end">
                     <td colSpan={4} className="goal-indent muted">
                       {goalEditing
-                        ? '하위 목표가 없습니다. 목표의 상위 목표 칸에서 고르세요.'
-                        : '하위 목표가 없습니다.'}
+                        ? '하위 항목이 없습니다. 항목의 상위 목표 칸에서 고르세요.'
+                        : '하위 항목이 없습니다.'}
                     </td>
                   </tr>
                 )}
@@ -466,7 +466,7 @@ export function Goals() {
                 <div className="goal-add-buttons">
                   <button type="button" className="add-row" onClick={addGoalRow}>
                     <Icon name="plus" size={16} />
-                    목표 추가
+                    항목 추가
                   </button>
                   <button type="button" className="add-row" onClick={addGroupRow}>
                     <Icon name="plus" size={16} />
