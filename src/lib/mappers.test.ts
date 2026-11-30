@@ -9,14 +9,13 @@ import {
   rateToRow,
   rowToRate,
   parseRows,
-  rowToGoalItem,
-  attachGoalItems,
-  goalItemRows,
+  groupToRow,
+  rowToGroup,
   LEDGER_HEADER,
   GOALS_HEADER,
-  GOAL_ITEMS_HEADER,
+  GOAL_GROUPS_HEADER,
 } from './mappers'
-import type { LedgerEntry, AssetEntry, Goal, RateEntry } from '../domain/types'
+import type { LedgerEntry, AssetEntry, Goal, GoalGroup, RateEntry } from '../domain/types'
 
 describe('ledger round-trip', () => {
   it('객체→행→객체가 보존된다', () => {
@@ -63,14 +62,13 @@ describe('asset / goal round-trip', () => {
     const a: AssetEntry = { id: 'a1', person: '소라삐', kind: '예적금', amount: 5000 }
     expect(rowToAsset((assetToRow(a) as string[]).map(String))).toEqual(a)
   })
-  it('goal 보존(타이틀 포함, 항목은 별도 탭)', () => {
+  it('goal 보존(소속 상위 목표 포함)', () => {
     const g: Goal = {
       id: 'g1',
       kind: 'ISA (원금,저축)',
-      title: '입주비용',
       targetAmount: 30000,
       targetDate: '2030-10',
-      items: [],
+      groupId: 'p1',
     }
     expect(rowToGoal((goalToRow(g) as string[]).map(String))).toEqual(g)
   })
@@ -100,20 +98,19 @@ describe('parseRows', () => {
   })
 })
 
-describe('goals 5열 · 옛 4열 호환 (AC1·AC11)', () => {
-  it('헤더는 기존 4열 뒤에 title', () => {
-    expect(GOALS_HEADER).toEqual(['id', 'kind', 'target_amount', 'target_date', 'title'])
+describe('goals 5열 · 옛 4열 호환 (AC10)', () => {
+  it('헤더는 기존 4열 뒤에 group_id', () => {
+    expect(GOALS_HEADER).toEqual(['id', 'kind', 'target_amount', 'target_date', 'group_id'])
   })
-  it('옛 4열 행 → 타이틀 없음·항목 0개, 다시 행으로 바꾸면 앞 4값 그대로', () => {
+  it('옛 4열 행 → 소속 없음, 다시 행으로 바꾸면 앞 4값 그대로', () => {
     const old = ['g1', '예적금', '1000', '2030-01']
     const g = rowToGoal(old)
     expect(g).toEqual({
       id: 'g1',
       kind: '예적금',
-      title: '',
       targetAmount: 1000,
       targetDate: '2030-01',
-      items: [],
+      groupId: '',
     })
     const row = goalToRow(g!).map(String)
     expect(row.slice(0, 4)).toEqual(old)
@@ -121,90 +118,24 @@ describe('goals 5열 · 옛 4열 호환 (AC1·AC11)', () => {
   })
 })
 
-describe('goal_items 매핑 (AC3·AC7·AC8)', () => {
-  const goal = (id: string): Goal => ({
-    id,
-    kind: '예적금',
-    title: '',
-    targetAmount: 0,
-    targetDate: '2030-01',
-    items: [],
-  })
-
+describe('goal_groups 매핑 (AC1)', () => {
   it('헤더', () => {
-    expect(GOAL_ITEMS_HEADER).toEqual(['goal_id', 'name', 'amount', 'date'])
+    expect(GOAL_GROUPS_HEADER).toEqual(['id', 'title', 'target_date'])
   })
-  it('항목 행 파싱(시기 빈칸 허용, 시트가 잘라 낸 빈 끝 열 포함)', () => {
-    expect(rowToGoalItem(['g1', '잔금', '30000', '2030-11'])).toEqual({
-      goalId: 'g1',
-      item: { name: '잔금', amount: 30000, date: '2030-11' },
-    })
-    expect(rowToGoalItem(['g1', '이사비', '300', ''])).toEqual({
-      goalId: 'g1',
-      item: { name: '이사비', amount: 300, date: '' },
-    })
-    expect(rowToGoalItem(['g1', '이사비', '300'])).toEqual({
-      goalId: 'g1',
-      item: { name: '이사비', amount: 300, date: '' },
-    })
+  it('왕복 보존(시점 빈칸 포함)', () => {
+    const withDate: GoalGroup = { id: 'p1', title: '입주비용', targetDate: '2030-11' }
+    const noDate: GoalGroup = { id: 'p2', title: '여행', targetDate: '' }
+    expect(rowToGroup(groupToRow(withDate).map(String))).toEqual(withDate)
+    expect(rowToGroup(groupToRow(noDate).map(String))).toEqual(noDate)
+  })
+  it('시트가 잘라 낸 빈 끝 열은 시점 없음', () => {
+    expect(rowToGroup(['p1', '입주비용'])).toEqual({ id: 'p1', title: '입주비용', targetDate: '' })
   })
   it.each([
-    ['goal_id 없음', ['', '잔금', '1', '']],
-    ['이름 없음', ['g1', '', '1', '']],
-    ['금액 숫자 아님', ['g1', '잔금', 'abc', '']],
-    ['금액 빈칸', ['g1', '잔금', '', '']],
-    ['금액 0', ['g1', '잔금', '0', '']],
-    ['금액 음수', ['g1', '잔금', '-5', '']],
-    ['시기 형식 오류', ['g1', '잔금', '1', '2030/11']],
-  ])('잘못된 항목 행은 버림: %s', (_, row) => {
-    expect(rowToGoalItem(row)).toBeNull()
-  })
-  it('항목을 시트 행 순서대로 목표에 붙이고, 주인 없는 항목은 무시', () => {
-    const goals = [goal('g1'), goal('g2')]
-    const rows = [
-      GOAL_ITEMS_HEADER,
-      ['g2', '가', '1', ''],
-      ['g1', '잔금', '30000', '2030-11'],
-      ['gone', '고아', '5', ''],
-      ['g1', '이사비', '300', ''],
-    ]
-    const out = attachGoalItems(goals, parseRows(rows, rowToGoalItem))
-    expect(out[0].items.map((i) => i.name)).toEqual(['잔금', '이사비'])
-    expect(out[1].items.map((i) => i.name)).toEqual(['가'])
-    expect(goals[0].items).toEqual([]) // 입력은 바꾸지 않음
-  })
-  it('항목이 붙은 목표의 목표액은 시트 C열이 아니라 항목 합계 (AC4 — 옛 앱·수동 수정으로 어긋난 경우)', () => {
-    const stale = { ...goal('g1'), targetAmount: 999 }
-    const rows = [
-      { goalId: 'g1', item: { name: '잔금', amount: 30000, date: '2030-11' } },
-      { goalId: 'g1', item: { name: '이사비', amount: 300, date: '' } },
-    ]
-    expect(attachGoalItems([stale], rows)[0].targetAmount).toBe(30300)
-    expect(attachGoalItems([stale], [])[0].targetAmount).toBe(999) // 항목 0개면 C열 그대로
-  })
-  it('저장 행 = 목표 순서 → 항목 순서. 목록에 없는(삭제된) 목표의 항목은 빠짐', () => {
-    const g1 = { ...goal('g1'), items: [{ name: '잔금', amount: 30000, date: '2030-11' }, { name: '이사비', amount: 300, date: '' }] }
-    const g2 = { ...goal('g2'), items: [{ name: '가', amount: 1, date: '' }] }
-    expect(goalItemRows([g2, g1])).toEqual([
-      ['g2', '가', 1, ''],
-      ['g1', '잔금', 30000, '2030-11'],
-      ['g1', '이사비', 300, ''],
-    ])
-    expect(goalItemRows([g1]).every((r) => r[0] === 'g1')).toBe(true)
-  })
-  it('목표·항목 왕복: 행으로 쓰고 다시 읽으면 같음', () => {
-    const g1: Goal = {
-      ...goal('g1'),
-      title: '입주비용',
-      targetAmount: 30300,
-      items: [
-        { name: '잔금', amount: 30000, date: '2030-11' },
-        { name: '이사비', amount: 300, date: '' },
-      ],
-    }
-    const goalRows = [GOALS_HEADER, goalToRow(g1).map(String)]
-    const itemRows = [GOAL_ITEMS_HEADER, ...goalItemRows([g1]).map((r) => r.map(String))]
-    const back = attachGoalItems(parseRows(goalRows, rowToGoal), parseRows(itemRows, rowToGoalItem))
-    expect(back).toEqual([g1])
+    [['', '입주비용', ''], 'id 없음'],
+    [['p1', '', ''], '이름 없음'],
+    [['p1', '입주비용', '2030'], '시점 형식 오류'],
+  ])('%j 은 버림(%s)', (row) => {
+    expect(rowToGroup(row)).toBeNull()
   })
 })

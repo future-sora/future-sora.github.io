@@ -12,7 +12,7 @@ import {
   LEDGER_HEADER,
   ASSETS_HEADER,
   GOALS_HEADER,
-  GOAL_ITEMS_HEADER,
+  GOAL_GROUPS_HEADER,
   RATES_HEADER,
   ledgerToRow,
   rowToLedger,
@@ -20,21 +20,20 @@ import {
   rowToAsset,
   goalToRow,
   rowToGoal,
-  rowToGoalItem,
-  attachGoalItems,
-  goalItemRows,
+  groupToRow,
+  rowToGroup,
   rateToRow,
   rowToRate,
   parseRows,
 } from './mappers'
-import type { LedgerEntry, AssetEntry, Goal, RateEntry } from '../domain/types'
+import type { LedgerEntry, AssetEntry, Goal, GoalGroup, RateEntry } from '../domain/types'
 
 const TABS = {
   ledger: { title: 'ledger', header: LEDGER_HEADER, range: 'ledger!A:F' },
   assets: { title: 'assets', header: ASSETS_HEADER, range: 'assets!A:D' },
   goals: { title: 'goals', header: GOALS_HEADER, range: 'goals!A:E' },
   rates: { title: 'rates', header: RATES_HEADER, range: 'rates!A:B' },
-  goalItems: { title: 'goal_items', header: GOAL_ITEMS_HEADER, range: 'goal_items!A:D' },
+  goalGroups: { title: 'goal_groups', header: GOAL_GROUPS_HEADER, range: 'goal_groups!A:C' },
 } as const
 
 const sheetIdCache = new Map<string, number>()
@@ -72,16 +71,17 @@ async function createMissingTabs(): Promise<void> {
 // --- load ---
 /**
  * 앱 탭 전부를 batchGet 한 번으로 읽는다(시트 읽기 할당량: 사용자당 분당 60회).
- * 첫 줄이 빈 탭은 헤더를 채우고, 옛 4열 goals 헤더는 title까지 5열로 맞춘다
+ * 첫 줄이 빈 탭은 헤더를 채우고, 옛 4열 goals 헤더는 group_id까지 5열로 맞춘다
  * — 별도 헤더 확인 요청 없이 읽은 값으로 판단한다.
  */
 export async function loadAll(): Promise<{
   ledger: LedgerEntry[]
   assets: AssetEntry[]
   goals: Goal[]
+  goalGroups: GoalGroup[]
   rates: RateEntry[]
 }> {
-  const tabs = [TABS.ledger, TABS.assets, TABS.goals, TABS.rates, TABS.goalItems]
+  const tabs = [TABS.ledger, TABS.assets, TABS.goals, TABS.rates, TABS.goalGroups]
   const values = await batchGetValues(tabs.map((t) => t.range))
   await Promise.all(
     tabs
@@ -91,11 +91,18 @@ export async function loadAll(): Promise<{
       })
       .map((t) => updateValues(`${t.title}!A1`, [t.header])),
   )
-  const [l, a, g, r, gi] = values
+  const [l, a, g, r, gg] = values
+  const goalGroups = parseRows(gg, rowToGroup)
+  // 없는 상위 목표를 가리키는 소속(시트를 손으로 고친 경우)은 소속 없음으로 읽는다.
+  const groupIds = new Set(goalGroups.map((x) => x.id))
+  const goals = parseRows(g, rowToGoal).map((x) =>
+    groupIds.has(x.groupId) ? x : { ...x, groupId: '' },
+  )
   return {
     ledger: parseRows(l, rowToLedger),
     assets: parseRows(a, rowToAsset),
-    goals: attachGoalItems(parseRows(g, rowToGoal), parseRows(gi, rowToGoalItem)),
+    goals,
+    goalGroups,
     rates: parseRows(r, rowToRate),
   }
 }
@@ -176,16 +183,15 @@ export async function deleteGoal(id: string): Promise<void> {
   await deleteRow(TABS.goals.title, TABS.goals.range, id)
 }
 /**
- * 목표와 항목 데이터 행을 통째로 다시 쓴다(헤더 유지). 행 순서 = entries 순서.
- * 항목은 entries의 것만 쓰므로 빠진(삭제된) 목표의 항목도 함께 사라진다.
+ * 상위 목표와 목표 데이터 행을 통째로 다시 쓴다(헤더 유지). 행 순서 = 넘긴 순서.
  * 두 탭은 원자적이지 않다 — 한쪽만 실패해도 다시 저장하면 둘 다 재기록돼 맞춰진다.
  * 차례로 쓴다: 병렬이면 한쪽 실패로 오류가 뜬 뒤에도 다른 쪽 요청이 남아 재저장과 겹칠 수 있다.
  */
-export async function rewriteGoals(entries: Goal[]): Promise<void> {
+export async function rewriteGoals(groups: GoalGroup[], goals: Goal[]): Promise<void> {
+  await clearValues('goal_groups!A2:C')
+  await appendRows(TABS.goalGroups.range, groups.map(groupToRow))
   await clearValues('goals!A2:E')
-  await appendRows(TABS.goals.range, entries.map(goalToRow))
-  await clearValues('goal_items!A2:D')
-  await appendRows(TABS.goalItems.range, goalItemRows(entries))
+  await appendRows(TABS.goals.range, goals.map(goalToRow))
 }
 
 // --- rates ---

@@ -26,7 +26,7 @@ import {
 } from '../lib/repo'
 import { errMsg } from '../lib/util'
 import { AuthError } from '../lib/googleAuth'
-import type { LedgerEntry, AssetEntry, Goal, RateEntry } from '../domain/types'
+import type { LedgerEntry, AssetEntry, Goal, GoalGroup, RateEntry } from '../domain/types'
 
 interface Ops<T> {
   add: (x: T) => Promise<void>
@@ -44,6 +44,7 @@ interface DataValue {
   ledger: LedgerEntry[]
   assets: AssetEntry[]
   goals: Goal[]
+  goalGroups: GoalGroup[]
   rates: RateEntry[]
   reload: () => Promise<void>
   /** 오류 배너의 새로고침: 탭 확인(없으면 생성)부터 다시 한 뒤 읽는다. 탭 생성이 실패했을 때도 풀린다. */
@@ -62,8 +63,8 @@ interface DataValue {
   /** 자산 표 편집 저장: 현재 순서대로 자산 탭을 통째로 다시 쓴다(순서·삭제·이름변경 반영). */
   rewriteAssets: (entries: AssetEntry[]) => Promise<void>
   goalOps: Ops<Goal>
-  /** 목표 표 편집 저장: 현재 순서대로 목표·항목 탭을 통째로 다시 쓴다. */
-  rewriteGoals: (entries: Goal[]) => Promise<void>
+  /** 목표 표 편집 저장: 현재 순서대로 상위 목표·목표 탭을 통째로 다시 쓴다. */
+  rewriteGoals: (groups: GoalGroup[], goals: Goal[]) => Promise<void>
   /** 사람별 ISA 수익률(%) 저장. */
   saveRates: (entries: RateEntry[]) => Promise<void>
 }
@@ -87,6 +88,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [ledger, setLedger] = useState<LedgerEntry[]>([])
   const [assets, setAssets] = useState<AssetEntry[]>([])
   const [goals, setGoals] = useState<Goal[]>([])
+  const [goalGroups, setGoalGroups] = useState<GoalGroup[]>([])
   const [rates, setRates] = useState<RateEntry[]>([])
 
   const reload = useCallback(async () => {
@@ -97,6 +99,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       setLedger(all.ledger)
       setAssets(all.assets)
       setGoals(all.goals)
+      setGoalGroups(all.goalGroups)
       setRates(all.rates)
       setLoaded(true)
     } catch (e) {
@@ -111,6 +114,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       setLedger([])
       setAssets([])
       setGoals([])
+      setGoalGroups([])
       setRates([])
       return
     }
@@ -170,6 +174,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     ledger,
     assets,
     goals,
+    goalGroups,
     rates,
     reload,
     retryLoad: async () => {
@@ -216,10 +221,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
       }
     },
     goalOps: makeOps(addGoal, updateGoal, deleteGoal),
-    rewriteGoals: async (entries) => {
+    rewriteGoals: async (groups, entries) => {
       setFailure(null)
       try {
-        await rewriteGoalsRepo(entries)
+        await rewriteGoalsRepo(groups, entries)
         await reload()
       } catch (e) {
         failSave(e)
