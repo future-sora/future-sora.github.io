@@ -377,7 +377,8 @@ export function Goals() {
           {groupRows.map((group) => {
             const children = byGroup.get(group.id) ?? []
             const sum = summarize(children)
-            const open = !collapsed.has(group.id)
+            // 편집 중에는 접어 둔 상위 목표도 펼친다 — 접힌 행의 입력·오류가 안 보이지 않게.
+            const open = goalEditing || !collapsed.has(group.id)
             const title = group.title.trim() || '이름 없는 상위 목표'
             return (
               <Fragment key={group.id}>
@@ -393,6 +394,7 @@ export function Goals() {
                         className="row-btn goal-toggle"
                         aria-label={`${title} 하위 목표`}
                         aria-expanded={open}
+                        disabled={goalEditing}
                         onClick={() => toggleCollapsed(group.id)}
                       >
                         <Icon name="chevron" size={16} />
