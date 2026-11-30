@@ -1042,4 +1042,10 @@ tr[draggable='true'],
   .goal-table .goal-item-first {
     padding-left: calc(36px + 0.2rem);
   }
+  /* 테마 입력 여백 그대로면 375px에서 날짜 칸이 표를 밀어 가로로 넘친다. */
+  .goal-table input[type='month'] {
+    padding-left: 0.2rem;
+    padding-right: 0.2rem;
+    font-size: 0.8rem;
+  }
 }

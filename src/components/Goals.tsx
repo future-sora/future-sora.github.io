@@ -331,6 +331,7 @@ export function Goals() {
                     {goalEditing ? (
                       <input
                         type="month"
+                        className="item-input"
                         aria-label="목표 시점"
                         value={row.targetDate}
                         onChange={(e) => setGoalField(row.id, 'targetDate', e.target.value)}
@@ -426,6 +427,7 @@ export function Goals() {
                         {goalEditing ? (
                           <input
                             type="month"
+                            className="item-input"
                             aria-label="항목 시기"
                             value={it.date}
                             onChange={(e) =>
