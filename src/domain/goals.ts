@@ -21,10 +21,27 @@ export type DraftsResult = { ok: true; goals: Goal[] } | { ok: false; error: str
 
 const isMonth = (v: string): boolean => /^\d{4}-\d{2}$/.test(v)
 
-/** 항목 금액 합계(만원). 시트에 저장되므로 0.1+0.2 같은 부동소수 잡음을 걷어 낸다. */
+// 0.1+0.2 같은 부동소수 잡음을 걷어 낸다(만원 금액 합계용).
+const roundSum = (n: number): number => Math.round(n * 1e6) / 1e6
+
+/** 항목 금액 합계(만원). 시트에 저장되므로 부동소수 잡음을 걷어 낸다. */
 export function itemsTotal(items: readonly GoalItem[]): number {
-  const sum = items.reduce((s, i) => s + i.amount, 0)
-  return Math.round(sum * 1e6) / 1e6
+  return roundSum(items.reduce((s, i) => s + i.amount, 0))
+}
+
+/**
+ * 목표 전체 합계(만원). 목표액은 모두 더하고, 현재값은 저축 종류마다 한 번만 더한다
+ * — 같은 종류 목표가 둘이면 같은 자산을 두 번 세게 되므로.
+ */
+export function goalsSummary(
+  goals: readonly Pick<Goal, 'kind' | 'targetAmount'>[],
+  currentByKind: (kind: string) => number,
+): { target: number; current: number } {
+  const kinds = new Set(goals.map((g) => g.kind))
+  return {
+    target: roundSum(goals.reduce((s, g) => s + g.targetAmount, 0)),
+    current: roundSum([...kinds].reduce((s, k) => s + currentByKind(k), 0)),
+  }
 }
 
 /**

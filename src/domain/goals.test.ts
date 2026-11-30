@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { itemsTotal, draftItemsTotal, draftsToGoals, type GoalDraft } from './goals'
+import { itemsTotal, draftItemsTotal, draftsToGoals, goalsSummary, type GoalDraft } from './goals'
 import { goalProgress } from './aggregate'
 
 let seq = 0
@@ -184,5 +184,35 @@ describe('draftItemsTotal — 편집 중 목표액 잠금·표시 (AC4·AC5)', (
     ]
     const r = draftsToGoals([draft({ items })], makeId)
     expect(r.ok && r.goals[0].targetAmount).toBe(draftItemsTotal(items))
+  })
+})
+
+describe('goalsSummary — 목표 전체 합계', () => {
+  const current = (kind: string) => ({ 예적금: 600, 청약: 300 })[kind] ?? 0
+  it('목표액은 전부 더하고, 현재값은 종류별로 한 번만 더함', () => {
+    expect(
+      goalsSummary(
+        [
+          { kind: '예적금', targetAmount: 30300 },
+          { kind: '청약', targetAmount: 500 },
+          { kind: '예적금', targetAmount: 1000 }, // 같은 종류: 같은 자산을 두 번 세지 않는다
+        ],
+        current,
+      ),
+    ).toEqual({ target: 31800, current: 900 })
+  })
+  it('자산이 없는 종류는 0, 소수 합계 잡음 제거', () => {
+    expect(
+      goalsSummary(
+        [
+          { kind: '없는종류', targetAmount: 0.1 },
+          { kind: '청약', targetAmount: 0.2 },
+        ],
+        current,
+      ),
+    ).toEqual({ target: 0.3, current: 300 })
+  })
+  it('목표가 없으면 0', () => {
+    expect(goalsSummary([], current)).toEqual({ target: 0, current: 0 })
   })
 })

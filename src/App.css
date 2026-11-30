@@ -1030,6 +1030,14 @@ tr[draggable='true'],
 .goal-table tbody tr.goal-group-end:last-child td {
   border-bottom: none;
 }
+.goal-table .goal-item-total td {
+  font-weight: 600;
+}
+.goal-table tfoot tr.goal-total td {
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--border);
+  font-weight: 700;
+}
 @media (max-width: 600px) {
   .goal-table th:first-child,
   .goal-table td:first-child {

@@ -4,7 +4,13 @@ import { PERSONS, type Person } from '../config'
 import type { Goal, RateEntry } from '../domain/types'
 import { isaValuation } from '../domain/aggregate'
 import { ISA_KIND, isaSavings, sumAsset } from '../domain/isa'
-import { draftItemsTotal, draftsToGoals, type GoalDraft, type GoalItemDraft } from '../domain/goals'
+import {
+  draftItemsTotal,
+  draftsToGoals,
+  goalsSummary,
+  type GoalDraft,
+  type GoalItemDraft,
+} from '../domain/goals'
 import { newId, currentMonth, fmtMoney } from '../lib/util'
 import { LoadingOverlay } from './LoadingOverlay'
 import { Icon } from './Icon'
@@ -128,6 +134,11 @@ export function Goals() {
     if (kind === ISA_KIND) return isaVal
     return PERSONS.reduce((s, p) => s + sumAsset(assets, kind, p), 0)
   }
+  // 목표 표 맨 아래 전체 합계(보기 화면). 보기 중에는 목표액 칸이 저장된 숫자 그대로다.
+  const summary = goalsSummary(
+    goalRows.map((r) => ({ kind: r.kind, targetAmount: Number(r.targetAmount) })),
+    currentByKind,
+  )
   // 진행률 원본이 있는 자산 종류(시트에 행이 있는 것). 없으면 0%가 아니라 '데이터 없음'.
   const assetKindsWithData = useMemo(
     () => new Set(assets.map((a) => a.kind).filter((k) => k !== ISA_KIND)),
@@ -218,7 +229,9 @@ export function Goals() {
 
       {/* 목표 */}
       <div className="monthly-top">
-        <h3>목표 (종류별 진행률)</h3>
+        <h3>
+          목표 (종류별 진행률) <small>(만원)</small>
+        </h3>
         <span className="monthly-actions">
           {goalEditing ? (
             <>
@@ -267,7 +280,8 @@ export function Goals() {
             const tgt = Number(row.targetAmount)
             const pct = Number.isFinite(tgt) && tgt > 0 ? (cur / tgt) * 100 : 0
             // 이름 있는 항목이 있으면 목표액 = 항목 합계(updateItems가 칸에 적어 둠), 직접 고칠 수 없다.
-            const locked = draftItemsTotal(row.items) !== null
+            const itemTotal = draftItemsTotal(row.items)
+            const locked = itemTotal !== null
             const open = expanded.has(row.id)
             // 제목 자리: 타이틀, 없으면 저축 종류. 버튼 이름(aria-label)에도 같은 값을 쓴다.
             const title = row.title.trim()
@@ -387,7 +401,9 @@ export function Goals() {
                     <tr
                       key={it.id}
                       className={`goal-item-row${
-                        !goalEditing && idx === row.items.length - 1 ? ' goal-group-end' : ''
+                        !goalEditing && itemTotal === null && idx === row.items.length - 1
+                          ? ' goal-group-end'
+                          : ''
                       }`}
                     >
                       <td className="goal-item-first">
@@ -453,6 +469,16 @@ export function Goals() {
                       </td>
                     </tr>
                   ))}
+                {open && itemTotal !== null && (
+                  <tr
+                    className={`goal-item-row goal-item-total${goalEditing ? '' : ' goal-group-end'}`}
+                  >
+                    <td className="goal-item-first">합계</td>
+                    <td className="num">{fmtMoney(itemTotal)}</td>
+                    <td></td>
+                    <td></td>
+                  </tr>
+                )}
                 {open && goalEditing && (
                   <tr className="goal-item-row goal-group-end">
                     <td colSpan={4} className="goal-item-first">
@@ -480,6 +506,20 @@ export function Goals() {
                     <option key={k} value={k} />
                   ))}
                 </datalist>
+              </td>
+            </tr>
+          </tfoot>
+        )}
+        {!goalEditing && goalRows.length > 1 && (
+          <tfoot>
+            <tr className="goal-total">
+              <td>전체 합계</td>
+              <td className="num">{fmtMoney(summary.target)}</td>
+              <td></td>
+              <td className="num">
+                {fmtMoney(summary.current)} (
+                {summary.target > 0 ? ((summary.current / summary.target) * 100).toFixed(1) : '0.0'}
+                %)
               </td>
             </tr>
           </tfoot>
