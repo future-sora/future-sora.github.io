@@ -39,8 +39,21 @@ const TABS = {
 
 const sheetIdCache = new Map<string, number>()
 
-/** 앱 탭이 없으면 생성하고 헤더를 채운다. 로그인 후 1회 호출. 있는 탭의 빈 헤더는 loadAll이 채운다. */
-export async function ensureTabs(): Promise<void> {
+let ensuring: Promise<void> | null = null
+
+/**
+ * 앱 탭이 없으면 생성하고 헤더를 채운다. 로그인 후 1회 호출. 있는 탭의 빈 헤더는 loadAll이 채운다.
+ * 동시에 여러 번 불리면(개발 모드 StrictMode의 이중 실행 등) 진행 중인 한 번을 같이 기다린다
+ * — 각자 탭을 만들면 같은 이름 addSheet가 겹쳐 400이 난다.
+ */
+export function ensureTabs(): Promise<void> {
+  ensuring ??= createMissingTabs().finally(() => {
+    ensuring = null
+  })
+  return ensuring
+}
+
+async function createMissingTabs(): Promise<void> {
   const meta = await getSheetMeta()
   meta.forEach((m) => sheetIdCache.set(m.title, m.sheetId))
   const existing = new Set(meta.map((m) => m.title))
