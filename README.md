@@ -34,7 +34,7 @@ npm run lint     # oxlint
 
 ## 인증·데이터
 - 구글 OAuth(GIS)로 로그인한 계정 권한으로 비공개 시트를 읽고 쓴다.
-- 앱은 시트에 `ledger` / `assets` / `goals` 탭이 없으면 자동 생성한다.
+- 앱은 시트에 `ledger` / `assets` / `goals` / `rates` / `goal_groups`(상위 목표) 탭이 없으면 자동 생성한다.
 - 스키마 설계는 `.claude/docs/data-schema.md` 참조.
 - 민감 데이터는 시트에만 있으며 코드·레포에는 포함하지 않는다.
 ```
