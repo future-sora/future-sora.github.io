@@ -304,104 +304,106 @@ export function MonthlyView() {
   return (
     <section className="monthly">
       <LoadingOverlay show={busy} label={busyLabel} />
-      <div className="monthly-top">
-        <div className="month-select-group">
-          <button
-            type="button"
-            className="month-step"
-            aria-label="이전 달"
-            disabled={!previousMonth || inputs}
-            onClick={() => { if (previousMonth) selectMonth(previousMonth) }}
-          >
-            <Icon name="chevronLeft" size={16} />
-          </button>
-          <MonthDropdown
-            value={month}
-            displayValue={`${year}년 ${Number(monthNumber)}월`}
-            options={monthOptions}
-            onChange={selectMonth}
-          />
-          <button
-            type="button"
-            className="month-step"
-            aria-label="다음 달"
-            disabled={!nextMonth || inputs}
-            onClick={() => { if (nextMonth) selectMonth(nextMonth) }}
-          >
-            <Icon name="chevronRight" size={16} />
-          </button>
-        </div>
-        <div className="monthly-actions">
-          {!inputs && (
+      <section className="monthly-overview" aria-label="월별 머리글">
+        <div className="monthly-top">
+          <div className="month-select-group">
             <button
               type="button"
-              className="next-month add-month-btn"
-              onClick={startEntry}
-              title="최신 달 기준으로 새 달을 입력"
+              className="month-step"
+              aria-label="이전 달"
+              disabled={!previousMonth || inputs}
+              onClick={() => { if (previousMonth) selectMonth(previousMonth) }}
             >
-              <Icon name="plus" size={16} />
-              추가
+              <Icon name="chevronLeft" size={16} />
             </button>
-          )}
-          {inputs ? (
-            <>
-              <button
-                type="button"
-                className="next-month"
-                onClick={cancel}
-                disabled={busy}
-              >
-                <Icon name="close" size={16} />
-                취소
-              </button>
-              <button
-                type="button"
-                onClick={save}
-                disabled={!dirty || busy}
-                className="save-btn"
-              >
-                <Icon name="save" size={16} />
-                {busy ? '저장 중…' : '저장'}
-              </button>
-            </>
-          ) : (
-            hasData && (
+            <MonthDropdown
+              value={month}
+              displayValue={`${year}년 ${Number(monthNumber)}월`}
+              options={monthOptions}
+              onChange={selectMonth}
+            />
+            <button
+              type="button"
+              className="month-step"
+              aria-label="다음 달"
+              disabled={!nextMonth || inputs}
+              onClick={() => { if (nextMonth) selectMonth(nextMonth) }}
+            >
+              <Icon name="chevronRight" size={16} />
+            </button>
+          </div>
+          <div className="monthly-actions">
+            {inputs ? (
               <>
                 <button
                   type="button"
                   className="next-month"
-                  onClick={() => setEditing(true)}
+                  onClick={cancel}
+                  disabled={busy}
                 >
-                  <Icon name="edit" size={16} />
-                  편집
+                  <Icon name="close" size={16} />
+                  취소
                 </button>
                 <button
                   type="button"
-                  className="next-month danger"
-                  onClick={deleteMonth}
+                  onClick={save}
+                  disabled={!dirty || busy}
+                  className="save-btn"
                 >
-                  <Icon name="trash" size={16} />
-                  삭제
+                  <Icon name="save" size={16} />
+                  {busy ? '저장 중…' : '저장'}
                 </button>
               </>
-            )
-          )}
+            ) : (
+              hasData && (
+                <>
+                  <button
+                    type="button"
+                    className="next-month"
+                    onClick={() => setEditing(true)}
+                  >
+                    <Icon name="edit" size={16} />
+                    편집
+                  </button>
+                  <button
+                    type="button"
+                    className="next-month danger"
+                    onClick={deleteMonth}
+                  >
+                    <Icon name="trash" size={16} />
+                    삭제
+                  </button>
+                </>
+              )
+            )}
+            {!inputs && (
+              <button
+                type="button"
+                className="next-month add-month-btn"
+                onClick={startEntry}
+                title="최신 달 기준으로 새 달을 입력"
+              >
+                <Icon name="plus" size={16} />
+                추가
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+
+        {hasData && !inputs && (
+          <div className="monthly-savings">
+            <div className="monthly-savings-total">
+              <h2>{overspent > 0 ? '이번 달 초과 지출' : '이번 달 저축 가능액'}</h2>
+              <strong>
+                {fmtMoney(overspent > 0 ? overspent : savable)}만 원
+              </strong>
+            </div>
+            <p>두 사람 소득 {fmtMoney(income)}만 원 − 소비 {fmtMoney(expense)}만 원</p>
+          </div>
+        )}
+      </section>
 
       {formError && <p className="error">{formError}</p>}
-
-      {hasData && !inputs && (
-        <div className="monthly-savings">
-          <div className="monthly-savings-total">
-            <h2>{overspent > 0 ? '이번 달 초과 지출' : '이번 달 저축 가능액'}</h2>
-            <strong className={overspent > 0 ? 'overspent' : undefined}>
-              {fmtMoney(overspent > 0 ? overspent : savable)}만 원
-            </strong>
-          </div>
-          <p>두 사람 소득 {fmtMoney(income)}만 원 − 소비 {fmtMoney(expense)}만 원</p>
-        </div>
-      )}
 
       {!showTables ? (
         <div className="empty-month">

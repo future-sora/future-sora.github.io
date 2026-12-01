@@ -164,28 +164,23 @@ button:focus-visible {
 .tabs {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.25rem;
   margin: 0.4rem 0 1rem;
-  padding: 0.25rem;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface-2);
+  border-block: 1px solid var(--border);
 }
 .tabs button {
   min-height: 40px;
   background: transparent;
   border: 0;
+  border-bottom: 2px solid transparent;
   padding: 0.25rem;
-  color: var(--text);
-  border-radius: 4px;
+  color: var(--muted);
   font-size: 0.875rem;
 }
 .tabs button:hover {
-  background: var(--surface);
   color: var(--text-h);
 }
 .tabs button.active {
-  background: var(--apricot);
+  border-bottom-color: var(--apricot-line);
   color: var(--apricot-ink);
   font-weight: 700;
 }
@@ -506,6 +501,18 @@ tbody tr {
   opacity: 0.5;
 }
 
+.monthly-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+.monthly-overview .monthly-top {
+  margin: 0;
+}
 .monthly .monthly-top,
 .monthly .month-select-group,
 .monthly .monthly-actions {
@@ -558,9 +565,11 @@ tbody tr {
   color: var(--apricot-ink);
 }
 .monthly-savings {
-  padding-bottom: 0.65rem;
-  margin-bottom: 1rem;
-  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--border);
 }
 .monthly-savings-total,
 .monthly-grid-heading {
@@ -570,22 +579,21 @@ tbody tr {
   justify-content: space-between;
   gap: 0.2rem 0.75rem;
 }
-.monthly-savings-total {
-  border-bottom: 2px solid var(--apricot-line);
-  padding-bottom: 0.25rem;
-}
 .monthly-savings-total h2,
 .monthly-grid-heading h3 {
   margin: 0;
   font: 700 0.95rem/1.4 var(--sans);
 }
 .monthly-savings-total strong {
-  font: 400 1.4rem/1.2 var(--display);
-  color: var(--text-h);
+  font: 400 1.25rem/1.2 var(--display);
+  color: var(--apricot-ink);
   font-variant-numeric: tabular-nums;
 }
-.monthly-savings-total .overspent {
+.monthly-grid-heading h3 {
   color: var(--apricot-ink);
+}
+.monthly-savings p {
+  margin: 0;
 }
 .monthly-savings p,
 .monthly-grid-heading span,
@@ -596,7 +604,7 @@ tbody tr {
   font-variant-numeric: tabular-nums;
 }
 .monthly-grid {
-  margin-top: 1rem;
+  margin-top: 0.75rem;
 }
 .monthly-grid .grid,
 .monthly .summary table {
@@ -717,53 +725,128 @@ tbody tr {
   min-height: 44px;
 }
 
-.chart-head {
+.dashboard {
+  display: grid;
+  gap: 1rem;
+}
+.dashboard-trend,
+.dashboard-month,
+.dashboard-expenses {
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.dashboard .chart-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 0.5rem;
   flex-wrap: wrap;
+  margin: 0 0 0.5rem;
+}
+.dashboard .chart-head h3 {
+  margin: 0;
+  font: 700 0.95rem/1.4 var(--sans);
 }
 .metric-toggle {
   display: inline-flex;
   border: 1px solid var(--border);
-  border-radius: 8px;
-  overflow: hidden;
+  border-radius: 5px;
+  background: var(--surface-2);
 }
 .metric-toggle button {
   background: none;
   border: none;
-  padding: 0.35rem 0.85rem;
+  border-radius: 4px;
+  padding: 0.35rem 0.6rem;
   color: var(--text);
-  font-size: 0.9rem;
+  font-size: 0.75rem;
+  white-space: nowrap;
 }
-.metric-toggle button.active {
-  background: var(--accent-strong);
-  color: var(--on-accent);
+.metric-toggle button[aria-pressed='true'] {
+  background: var(--apricot);
+  color: var(--apricot-ink);
   font-weight: 600;
 }
-
+.dashboard-month {
+  background: var(--surface-2);
+}
 .dash-controls {
   display: flex;
-  gap: 1rem;
+  justify-content: space-between;
+  gap: 0.35rem 0.6rem;
   align-items: center;
   flex-wrap: wrap;
-  margin: 0.75rem 0;
 }
-.dash-controls select {
-  padding: 0.45rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--text-h);
+.dashboard .month-select-group {
+  gap: 0.25rem;
 }
-.rate {
+.dashboard .month-dd-btn {
+  min-width: 0;
+  padding: 0.3rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  font: 600 0.875rem/1.4 var(--sans);
+}
+.dashboard .month-dd-btn .icon:first-child {
+  display: none;
+}
+.dashboard .rate {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  white-space: nowrap;
+}
+.dashboard .rate,
+.dashboard-month-summary,
+.dashboard-expense-total {
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: 0.8rem;
 }
-.rate strong {
+.dashboard .rate strong {
   color: var(--accent-strong);
-  font-family: var(--display);
+  font-size: 1.15rem;
+}
+.dashboard-month-summary {
+  margin: 0.35rem 0 0;
+}
+.dashboard-expenses {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  list-style: none;
+}
+.dashboard-expenses li + li {
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--surface-2);
+}
+.dashboard-expense-label {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.15rem 0.5rem;
+  margin-bottom: 0.3rem;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+.dashboard-expense-label span:last-child {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.dashboard-expense-track,
+.dashboard-expense-track > div {
+  height: 0.45rem;
+  border-radius: 999px;
+}
+.dashboard-expense-track {
+  background: var(--surface-2);
+}
+.dashboard-expense-track > div {
+  background: var(--apricot-line);
 }
 
 /* ---------- 오류 배너 ---------- */

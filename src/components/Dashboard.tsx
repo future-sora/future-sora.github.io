@@ -2,8 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   LineChart,
   Line,
-  BarChart,
-  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -19,7 +17,8 @@ import {
   expenseByItem,
   listMonths,
 } from '../domain/aggregate'
-import { currentMonth } from '../lib/util'
+import { currentMonth, fmtMoney } from '../lib/util'
+import { Icon } from './Icon'
 import { MonthDropdown } from './MonthDropdown'
 
 export function Dashboard({ onGoToMonthly }: { onGoToMonthly: () => void }) {
@@ -36,6 +35,12 @@ export function Dashboard({ onGoToMonthly }: { onGoToMonthly: () => void }) {
   const summary = useMemo(() => summarizeMonth(ledger, month), [ledger, month])
   const rate = savingsRate(summary)
   const byItem = useMemo(() => expenseByItem(ledger, month), [ledger, month])
+  const monthIndex = months.indexOf(month)
+  const previousMonth = months[monthIndex + 1]
+  const nextMonth = months[monthIndex - 1]
+  const [year, monthNumber] = month.split('-')
+  const { income, expense, savable } = summary.total
+  const showAmount = metric === 'amount'
 
   if (ledger.length === 0) {
     return (
@@ -51,95 +56,119 @@ export function Dashboard({ onGoToMonthly }: { onGoToMonthly: () => void }) {
   }
 
   return (
-    <section>
-      <div className="chart-head">
-        <h3>
-          {metric === 'amount'
-            ? '월별 최종저축·소득 추이 (만원)'
-            : '월별 저축률 추이 (%)'}
-        </h3>
-        <div className="metric-toggle" role="group" aria-label="지표 선택">
-          <button
-            type="button"
-            className={metric === 'amount' ? 'active' : ''}
-            onClick={() => setMetric('amount')}
-          >
-            금액
-          </button>
-          <button
-            type="button"
-            className={metric === 'rate' ? 'active' : ''}
-            onClick={() => setMetric('rate')}
-          >
-            저축률
-          </button>
+    <section className="dashboard">
+      <section className="dashboard-trend" aria-labelledby="dashboard-trend-title">
+        <div className="chart-head">
+          <h3 id="dashboard-trend-title">
+            {showAmount ? '월별 최종저축·소득 추이 (만원)' : '월별 저축률 추이 (%)'}
+          </h3>
+          <div className="metric-toggle" role="group" aria-label="지표 선택">
+            <button type="button" aria-pressed={showAmount} onClick={() => setMetric('amount')}>
+              금액
+            </button>
+            <button type="button" aria-pressed={!showAmount} onClick={() => setMetric('rate')}>
+              저축률
+            </button>
+          </div>
         </div>
-      </div>
-      <ResponsiveContainer width="100%" height={240}>
-        {metric === 'amount' ? (
-          <LineChart data={trend} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-            <XAxis dataKey="month" fontSize={12} />
-            <YAxis fontSize={12} />
-            <Tooltip />
-            <Legend />
-            <Line
-              type="monotone"
-              dataKey="savable"
-              name="최종저축"
-              stroke="var(--accent-strong)"
-              strokeWidth={2}
-              dot={{ r: 3 }}
-            />
-            <Line
-              type="monotone"
-              dataKey="income"
-              name="소득"
-              stroke="var(--chart-income)"
-              strokeWidth={2}
-              dot={{ r: 3 }}
-            />
-          </LineChart>
-        ) : (
-          <LineChart data={trend} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-            <XAxis dataKey="month" fontSize={12} />
-            <YAxis fontSize={12} tickFormatter={(v) => `${Math.round(Number(v) * 100)}%`} />
-            <Tooltip formatter={(v) => `${(Number(v) * 100).toFixed(1)}%`} />
-            <Line
-              type="monotone"
-              dataKey="rate"
-              name="저축률"
-              stroke="var(--accent-strong)"
-              strokeWidth={2}
-              dot={{ r: 3 }}
-            />
-          </LineChart>
-        )}
-      </ResponsiveContainer>
-
-      <div className="dash-controls">
-        <MonthDropdown value={month} options={months} onChange={setMonth} />
-        <span className="rate">
-          저축률 <strong>{(rate * 100).toFixed(1)}%</strong>
-          {' '}(소득 {summary.total.income} · 저축가능 {summary.total.savable})
-        </span>
-      </div>
-
-      <h3>{month} 항목별 지출 (만원)</h3>
-      {byItem.length === 0 ? (
-        <p className="muted">이 달 지출이 없습니다.</p>
-      ) : (
         <ResponsiveContainer width="100%" height={240}>
-          <BarChart data={byItem} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
+          <LineChart key={metric} data={trend} margin={{ top: 8, right: 13, bottom: 0, left: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-            <XAxis dataKey="item" fontSize={12} interval={0} angle={-30} textAnchor="end" height={60} />
-            <YAxis fontSize={12} />
-            <Tooltip />
-            <Bar dataKey="amount" name="지출" fill="var(--accent-strong)" radius={[4, 4, 0, 0]} />
-          </BarChart>
+            <XAxis dataKey="month" tick={{ fill: 'var(--muted)', fontSize: 10 }} minTickGap={10} />
+            <YAxis
+              tick={{ fill: 'var(--muted)', fontSize: 11 }}
+              width="auto"
+              tickFormatter={showAmount ? undefined : (value) => `${Math.round(Number(value) * 100)}%`}
+            />
+            <Tooltip
+              formatter={showAmount ? undefined : (value) => `${(Number(value) * 100).toFixed(1)}%`}
+            />
+            {showAmount && <Legend wrapperStyle={{ fontSize: '0.75rem', paddingTop: '0.3rem' }} />}
+            <Line
+              type="monotone"
+              dataKey={showAmount ? 'savable' : 'rate'}
+              name={showAmount ? '최종저축' : '저축률'}
+              stroke="var(--accent-strong)"
+              strokeWidth={2}
+              dot={{ r: 3 }}
+              isAnimationActive={false}
+            />
+            {showAmount && (
+              <Line
+                type="monotone"
+                dataKey="income"
+                name="소득"
+                stroke="var(--chart-income)"
+                strokeWidth={2}
+                dot={{ r: 3 }}
+                isAnimationActive={false}
+              />
+            )}
+          </LineChart>
         </ResponsiveContainer>
-      )}
+      </section>
+
+      <section className="dashboard-month" aria-label="선택한 달의 저축률">
+        <div className="dash-controls">
+          <div className="month-select-group">
+            <button
+              type="button"
+              className="month-step"
+              aria-label="이전 달"
+              disabled={!previousMonth}
+              onClick={() => setMonth(previousMonth)}
+            >
+              <Icon name="chevronLeft" size={16} />
+            </button>
+            <MonthDropdown
+              value={month}
+              displayValue={`${year}년 ${Number(monthNumber)}월`}
+              options={months}
+              onChange={setMonth}
+            />
+            <button
+              type="button"
+              className="month-step"
+              aria-label="다음 달"
+              disabled={!nextMonth}
+              onClick={() => setMonth(nextMonth)}
+            >
+              <Icon name="chevronRight" size={16} />
+            </button>
+          </div>
+          <span className="rate">저축률 <strong>{(rate * 100).toFixed(1)}%</strong></span>
+        </div>
+        <p className="dashboard-month-summary">
+          소득 {fmtMoney(income)}만 원 · 지출 {fmtMoney(expense)}만 원 · 저축 가능액 {fmtMoney(savable)}만 원
+        </p>
+      </section>
+
+      <section aria-labelledby="dashboard-expenses-title">
+        <div className="chart-head">
+          <h3 id="dashboard-expenses-title">항목별 지출</h3>
+          <span className="dashboard-expense-total">합계 {fmtMoney(expense)}만 원</span>
+        </div>
+        {byItem.length === 0 ? (
+          <p className="muted">이 달 지출이 없습니다.</p>
+        ) : (
+          <ul className="dashboard-expenses">
+            {byItem.map(({ item, amount }) => {
+              const share = expense > 0 ? (amount / expense) * 100 : 0
+              return (
+                <li key={item}>
+                  <div className="dashboard-expense-label">
+                    <span>{item}</span>
+                    <span>{fmtMoney(amount)}만 원 ({Math.round(share)}%)</span>
+                  </div>
+                  <div className="dashboard-expense-track" aria-hidden="true">
+                    <div style={{ width: `${Math.max(0, Math.min(100, share))}%` }} />
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </section>
     </section>
   )
 }
