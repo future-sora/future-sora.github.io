@@ -326,7 +326,10 @@ export function Assets() {
           </tfoot>
         )}
       </table>
-      <p className="muted assets-note">2025년 8월부터 다시 모으는 중</p>
+      <p className="goals-note">
+        <Icon name="info" size={14} />
+        <span>2025년 8월부터 다시 모으는 중이에요.</span>
+      </p>
 
     </section>
   )
