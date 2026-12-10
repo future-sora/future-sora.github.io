@@ -18,6 +18,7 @@ import { MultiSelect } from './MultiSelect'
 
 interface GoalRow extends GoalDraft {
   id: string // React key. 기존 목표는 goal.id, 추가 행은 uuid.
+  followsGroupDate?: boolean // 새 행이 시점을 직접 고치기 전까지 상위 목표 시점을 따라감
 }
 
 /** 사람별 수익률 입력 문자열(미지정은 빈칸). */
@@ -52,6 +53,7 @@ function emptyGoalRow(group: GroupDraft): GoalRow {
     targetAmount: '',
     targetDate: group.targetDate || currentMonth(),
     groupId: group.id,
+    followsGroupDate: true,
   }
 }
 
@@ -164,11 +166,25 @@ export function Goals() {
     field: 'kind' | 'targetAmount' | 'targetDate' | 'groupId',
     value: string,
   ) {
-    setGoalRows((rs) => rs.map((r) => (r.id === rowId ? { ...r, [field]: value } : r)))
+    setGoalRows((rs) =>
+      rs.map((r) =>
+        r.id !== rowId
+          ? r
+          : { ...r, [field]: value, ...(field === 'targetDate' && { followsGroupDate: false }) },
+      ),
+    )
     setGdirty(true)
   }
   function setGroupField(groupId: string, field: 'title' | 'targetDate', value: string) {
     setGroupRows((gs) => gs.map((g) => (g.id === groupId ? { ...g, [field]: value } : g)))
+    // 시점을 직접 고치지 않은 새 하위 항목은 상위 목표 시점을 따라간다.
+    if (field === 'targetDate' && value) {
+      setGoalRows((rs) =>
+        rs.map((r) =>
+          r.groupId === groupId && r.followsGroupDate ? { ...r, targetDate: value } : r,
+        ),
+      )
+    }
     setGdirty(true)
   }
   function toggleGroupKind(groupId: string, kind: string) {
