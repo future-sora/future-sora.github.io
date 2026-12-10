@@ -222,10 +222,22 @@ export function Goals() {
     setGoalRows((rs) => [...rs, emptyGoalRow(group)])
     setGdirty(true)
   }
-  // 상위 목표만 지우고 하위 목표는 따로 선 목표로 남긴다.
+  // 상위 목표만 지우고 하위 목표는 따로 선 목표로 남긴다. 아무것도 안 쓴 새 빈 줄은 같이 지운다.
   function removeGroupRow(groupId: string) {
     setGroupRows((gs) => gs.filter((g) => g.id !== groupId))
-    setGoalRows((rs) => rs.map((r) => (r.groupId === groupId ? { ...r, groupId: '' } : r)))
+    setGoalRows((rs) =>
+      rs
+        .filter(
+          (r) =>
+            !(
+              r.groupId === groupId &&
+              r.goalId === null &&
+              !r.kind.trim() &&
+              !r.targetAmount.trim()
+            ),
+        )
+        .map((r) => (r.groupId === groupId ? { ...r, groupId: '' } : r)),
+    )
     setGdirty(true)
   }
   function cancelGoals() {
