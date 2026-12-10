@@ -133,7 +133,7 @@ function Shell() {
         </div>
         <div className="userbar">
           <span>
-            {email} {person || '사람 미지정'}
+            {email} {person}
           </span>
           <button type="button" onClick={signOut}>
             로그아웃
