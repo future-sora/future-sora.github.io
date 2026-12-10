@@ -29,7 +29,7 @@ const roundSum = (n: number): number => Math.round(n * 1e6) / 1e6
 /**
  * 편집 내용 → 저장할 상위 목표·목표 목록. 첫 오류에서 멈추고 그 문구를 돌려준다.
  * - 상위 목표: 이름 필수, 시점은 빈칸 또는 YYYY-MM.
- * - 목표: 종류 없는 행은 건너뜀. 저장 목록에 없는(삭제된) 상위 목표를 가리키면 소속 없음.
+ * - 목표: 이름·목표액이 모두 빈 행은 건너뛰고, 목표액만 있으면 오류. 저장 목록에 없는(삭제된) 상위 목표를 가리키면 소속 없음.
  */
 export function draftsToGoals(
   groupDrafts: readonly GroupDraft[],
@@ -51,7 +51,12 @@ export function draftsToGoals(
   const goals: Goal[] = []
   for (const d of goalDrafts) {
     const kind = d.kind.trim()
-    if (!kind) continue
+    if (!kind) {
+      // 빈 줄은 버리고, 목표액을 넣었는데 이름만 빠진 줄은 조용히 잃지 않게 오류로 알린다.
+      const amount = d.targetAmount.trim()
+      if (amount === '') continue
+      return { ok: false, error: `목표액을 넣은 항목의 이름을 입력하세요. (${amount}만원)` }
+    }
     const targetAmount = Number(d.targetAmount)
     if (!Number.isFinite(targetAmount) || targetAmount <= 0) {
       return { ok: false, error: `목표액은 0보다 큰 숫자여야 합니다. (${kind})` }

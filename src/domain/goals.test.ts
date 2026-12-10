@@ -71,8 +71,13 @@ describe('draftsToGoals — 목표와 소속 (AC2·AC5)', () => {
   it('기존 목표 검증·id 규칙은 그대로', () => {
     expect(err([], [goal({ targetAmount: '0' })])).toBe('목표액은 0보다 큰 숫자여야 합니다. (예적금)')
     expect(err([], [goal({ targetDate: '2030' })])).toBe('시점을 YYYY-MM으로 입력하세요. (예적금)')
-    const r = ok([], [goal({ goalId: 'g1' }), goal({ goalId: null }), goal({ kind: ' ' })])
+    const r = ok([], [goal({ goalId: 'g1' }), goal({ goalId: null }), goal({ kind: ' ', targetAmount: ' ' })])
     expect(r.goals.map((g) => g.id)).toEqual(['g1', expect.stringMatching(/^new-/)])
+  })
+  it('이름 없이 목표액만 넣은 행은 버리지 않고 오류', () => {
+    expect(err([], [goal({ kind: ' ', targetAmount: '500' })])).toBe(
+      '목표액을 넣은 항목의 이름을 입력하세요. (500만원)',
+    )
   })
 })
 
