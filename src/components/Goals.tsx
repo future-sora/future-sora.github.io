@@ -42,14 +42,15 @@ function buildGroupRows(groups: GoalGroup[]): GroupDraft[] {
   return groups.map((g) => ({ ...g, kinds: [...g.kinds] }))
 }
 
-function emptyGoalRow(): GoalRow {
+// 상위 목표 안에 새 하위 항목. 시점은 상위 목표 시점을 물려받고, 없으면 이번 달.
+function emptyGoalRow(group: GroupDraft): GoalRow {
   return {
     id: newId(),
     goalId: null,
     kind: '',
     targetAmount: '',
-    targetDate: currentMonth(),
-    groupId: '',
+    targetDate: group.targetDate || currentMonth(),
+    groupId: group.id,
   }
 }
 
@@ -189,16 +190,19 @@ export function Goals() {
       return next
     })
   }
-  function addGoalRow() {
-    setGoalRows((rs) => [...rs, emptyGoalRow()])
+  function addGoalRow(group: GroupDraft) {
+    setGoalRows((rs) => [...rs, emptyGoalRow(group)])
     setGdirty(true)
   }
   function removeGoalRow(rowId: string) {
     setGoalRows((rs) => rs.filter((r) => r.id !== rowId))
     setGdirty(true)
   }
+  // 상위 목표를 만들면 바로 채울 수 있게 빈 하위 항목 한 줄을 같이 연다(이름 없는 줄은 저장 때 버려짐).
   function addGroupRow() {
-    setGroupRows((gs) => [...gs, { id: newId(), title: '', targetDate: '', kinds: [] }])
+    const group: GroupDraft = { id: newId(), title: '', targetDate: '', kinds: [] }
+    setGroupRows((gs) => [...gs, group])
+    setGoalRows((rs) => [...rs, emptyGoalRow(group)])
     setGdirty(true)
   }
   // 상위 목표만 지우고 하위 목표는 따로 선 목표로 남긴다.
@@ -259,19 +263,22 @@ export function Goals() {
                 value={row.kind}
                 onChange={(e) => setGoalField(row.id, 'kind', e.target.value)}
               />
-              <select
-                className="item-input"
-                aria-label={`${name} 상위 목표`}
-                value={row.groupId}
-                onChange={(e) => setGoalField(row.id, 'groupId', e.target.value)}
-              >
-                <option value="">상위 목표 없음</option>
-                {groupRows.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.title.trim() || '이름 없는 상위 목표'}
-                  </option>
-                ))}
-              </select>
+              {/* 상위 목표 밖에 있는 예전 항목만 상위 목표로 옮길 수 있게 남긴다. */}
+              {!child && (
+                <select
+                  className="item-input"
+                  aria-label={`${name} 상위 목표`}
+                  value={row.groupId}
+                  onChange={(e) => setGoalField(row.id, 'groupId', e.target.value)}
+                >
+                  <option value="">상위 목표 없음</option>
+                  {groupRows.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.title.trim() || '이름 없는 상위 목표'}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
           ) : (
             row.kind
@@ -383,7 +390,7 @@ export function Goals() {
           {topLevelCount === 0 && (
             <tr>
               <td colSpan={4} className="muted goals-empty">
-                {goalEditing ? '아래 + 로 항목을 추가하세요.' : '목표가 없습니다.'}
+                {goalEditing ? '아래 + 로 상위 목표를 추가하세요.' : '목표가 없습니다.'}
               </td>
             </tr>
           )}
@@ -478,17 +485,27 @@ export function Goals() {
                     </td>
                   </tr>
                 )}
-                {open && children.length === 0 && (
+                {!goalEditing && open && children.length === 0 && (
                   <tr className="goal-row goal-child goal-group-end">
                     <td colSpan={4} className="goal-indent muted">
-                      {goalEditing
-                        ? '하위 항목이 없습니다. 항목의 상위 목표 칸에서 고르세요.'
-                        : '하위 항목이 없습니다.'}
+                      하위 항목이 없습니다.
                     </td>
                   </tr>
                 )}
                 {open &&
-                  children.map((row, i) => renderGoalRow(row, true, i === children.length - 1))}
+                  children.map((row, i) =>
+                    renderGoalRow(row, true, !goalEditing && i === children.length - 1),
+                  )}
+                {goalEditing && (
+                  <tr className="goal-row goal-child goal-group-end">
+                    <td colSpan={4} className="goal-indent">
+                      <button type="button" className="add-row" onClick={() => addGoalRow(group)}>
+                        <Icon name="plus" size={16} />
+                        하위 항목 추가
+                      </button>
+                    </td>
+                  </tr>
+                )}
               </Fragment>
             )
           })}
@@ -498,16 +515,10 @@ export function Goals() {
           <tfoot>
             <tr>
               <td colSpan={4}>
-                <div className="goal-add-buttons">
-                  <button type="button" className="add-row" onClick={addGoalRow}>
-                    <Icon name="plus" size={16} />
-                    항목 추가
-                  </button>
-                  <button type="button" className="add-row" onClick={addGroupRow}>
-                    <Icon name="plus" size={16} />
-                    상위 목표 추가
-                  </button>
-                </div>
+                <button type="button" className="add-row" onClick={addGroupRow}>
+                  <Icon name="plus" size={16} />
+                  상위 목표 추가
+                </button>
                 <datalist id="goal-kinds">
                   {goalKindOptions.map((k) => (
                     <option key={k} value={k} />

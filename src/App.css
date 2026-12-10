@@ -1130,14 +1130,6 @@ tr[draggable='true'],
   gap: 4px;
   cursor: pointer;
 }
-.goal-add-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.goal-add-buttons .add-row {
-  flex: 1;
-}
 .goal-table tfoot tr.goal-total td {
   padding-top: 0.6rem;
   border-top: 1px solid var(--border);
