@@ -14,6 +14,7 @@ import {
 import { newId, currentMonth, fmtMoney } from '../lib/util'
 import { LoadingOverlay } from './LoadingOverlay'
 import { Icon } from './Icon'
+import { MultiSelect } from './MultiSelect'
 
 interface GoalRow extends GoalDraft {
   id: string // React key. 기존 목표는 goal.id, 추가 행은 uuid.
@@ -469,19 +470,15 @@ export function Goals() {
                 {goalEditing && (
                   <tr className="goal-row goal-child goal-kinds-row">
                     <td colSpan={4} className="goal-indent">
-                      <fieldset className="goal-kinds">
-                        <legend>진행률에 넣을 자산</legend>
-                        {[...new Set([...goalKindOptions, ...group.kinds])].map((k) => (
-                          <label key={k}>
-                            <input
-                              type="checkbox"
-                              checked={group.kinds.includes(k)}
-                              onChange={() => toggleGroupKind(group.id, k)}
-                            />
-                            {k}
-                          </label>
-                        ))}
-                      </fieldset>
+                      <div className="goal-kinds">
+                        <span>진행률에 넣을 자산</span>
+                        <MultiSelect
+                          label={`${title} 진행률에 넣을 자산`}
+                          options={[...new Set([...goalKindOptions, ...group.kinds])]}
+                          selected={group.kinds}
+                          onToggle={(k) => toggleGroupKind(group.id, k)}
+                        />
+                      </div>
                     </td>
                   </tr>
                 )}

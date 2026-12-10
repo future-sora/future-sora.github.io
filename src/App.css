@@ -1112,23 +1112,44 @@ tr[draggable='true'],
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
-  margin: 0;
-  padding: 0;
-  border: none;
+  gap: 4px 8px;
   font-size: 0.85rem;
-}
-.goal-kinds legend {
-  float: left;
-  margin-right: 4px;
-  padding: 0;
   color: var(--text);
 }
-.goal-kinds label {
-  display: inline-flex;
+.multi-dd {
+  flex: 1;
+  min-width: 0;
+}
+.multi-dd .month-dd-btn {
+  width: 100%;
+  min-width: 0;
+  padding: 0.35rem 0.75rem;
+  font-family: var(--sans);
+  font-size: 0.85rem;
+  font-weight: 400;
+  box-shadow: none;
+}
+.multi-dd-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.multi-dd .month-dd-list label {
+  display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
+  padding: 0.4rem 0.6rem;
+  border-radius: var(--radius-sm);
+  color: var(--text-h);
   cursor: pointer;
+}
+.multi-dd .month-dd-list label:hover {
+  background: var(--accent-bg);
+}
+/* 편집 중 목표 표의 입력 높이(2.25rem)가 체크박스에 번지지 않게 */
+.goal-table.editing .multi-dd input[type='checkbox'] {
+  height: auto;
+  margin: 0;
 }
 .goal-table tfoot tr.goal-total td {
   padding-top: 0.6rem;
