@@ -163,7 +163,7 @@ export function Goals() {
 
   function setGoalField(
     rowId: string,
-    field: 'kind' | 'targetAmount' | 'targetDate' | 'groupId',
+    field: 'kind' | 'targetAmount' | 'targetDate',
     value: string,
   ) {
     setGoalRows((rs) =>
@@ -171,6 +171,22 @@ export function Goals() {
         r.id !== rowId
           ? r
           : { ...r, [field]: value, ...(field === 'targetDate' && { followsGroupDate: false }) },
+      ),
+    )
+    setGdirty(true)
+  }
+  // 다른 상위 목표로 옮긴다. 시점을 직접 고치지 않은 새 항목은 옮긴 상위 목표의 시점을 따라간다.
+  function moveGoalRow(rowId: string, groupId: string) {
+    const groupDate = groupRows.find((g) => g.id === groupId)?.targetDate ?? ''
+    setGoalRows((rs) =>
+      rs.map((r) =>
+        r.id !== rowId
+          ? r
+          : {
+              ...r,
+              groupId,
+              ...(r.followsGroupDate && groupDate && { targetDate: groupDate }),
+            },
       ),
     )
     setGdirty(true)
@@ -292,22 +308,20 @@ export function Goals() {
                 value={row.kind}
                 onChange={(e) => setGoalField(row.id, 'kind', e.target.value)}
               />
-              {/* 상위 목표 밖에 있는 예전 항목만 상위 목표로 옮길 수 있게 남긴다. */}
-              {!child && (
-                <select
-                  className="item-input"
-                  aria-label={`${name} 상위 목표`}
-                  value={row.groupId}
-                  onChange={(e) => setGoalField(row.id, 'groupId', e.target.value)}
-                >
-                  <option value="">상위 목표 없음</option>
-                  {groupRows.map((g) => (
-                    <option key={g.id} value={g.id}>
-                      {g.title.trim() || '이름 없는 상위 목표'}
-                    </option>
-                  ))}
-                </select>
-              )}
+              {/* 하위 항목을 다른 상위 목표로 옮기거나, 밖에 있는 항목을 상위 목표에 넣는다. */}
+              <select
+                className="item-input"
+                aria-label={`${name} 상위 목표`}
+                value={row.groupId}
+                onChange={(e) => moveGoalRow(row.id, e.target.value)}
+              >
+                <option value="">상위 목표 없음</option>
+                {groupRows.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.title.trim() || '이름 없는 상위 목표'}
+                  </option>
+                ))}
+              </select>
             </div>
           ) : (
             row.kind
