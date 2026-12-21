@@ -75,11 +75,14 @@ export function Goals() {
   const [rerr, setRerr] = useState<string | null>(null)
   const [rbusy, setRbusy] = useState(false)
 
+  // 데이터가 바뀌면 표를 다시 채운다. 편집 중에는 다른 저장의 재로드가 초안을 지우지 않게 건너뛰고,
+  // 편집을 끝낼 때(저장·취소) 다시 맞춘다.
   useEffect(() => {
+    if (rateEditing) return
     setRateRows(buildRateRows(rates))
     setRdirty(false)
     setRerr(null)
-  }, [rates])
+  }, [rates, rateEditing])
 
   function setRate(p: Person, value: string) {
     setRateRows((rr) => ({ ...rr, [p]: value }))
@@ -125,12 +128,14 @@ export function Goals() {
   // 접은 상위 목표(id). 처음엔 모두 펼친 상태, 편집·보기 전환과 저장 뒤에도 유지한다.
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set())
 
+  // 수익률 표와 같은 이유로 편집 중에는 다시 채우지 않는다.
   useEffect(() => {
+    if (goalEditing) return
     setGoalRows(buildGoalRows(goals))
     setGroupRows(buildGroupRows(goalGroups))
     setGdirty(false)
     setGerr(null)
-  }, [goals, goalGroups])
+  }, [goals, goalGroups, goalEditing])
 
   // 목표 종류별 현재값(만원). ISA는 수익률 적용 평가금액, 그 외는 해당 종류 자산 합.
   function currentByKind(kind: string): number {
