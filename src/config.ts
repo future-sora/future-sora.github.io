@@ -7,7 +7,7 @@ export const SPREADSHEET_ID = '1mqwOfMmS-sG1sCPB5Qzo1qqQTBcjSRCcqhCCTmJlH2g'
 
 // 시트 읽기/쓰기(민감) + 이메일 매핑용 비민감 스코프
 export const SCOPES =
-  'openid email profile https://www.googleapis.com/auth/spreadsheets'
+  'openid email https://www.googleapis.com/auth/spreadsheets'
 
 export const PERSONS = ['소라삐', '민달팽이'] as const
 export type Person = (typeof PERSONS)[number]
