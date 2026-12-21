@@ -22,7 +22,8 @@ export function currentMonth(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
 }
 
-/** "490", "1.5" 같은 만원 금액 표기 (불필요한 0 제거). */
+/** "490", "1.5" 같은 만원 금액 표기. 소수 한 자리로 반올림하고, 결과가 정수면 ".0"을 붙이지 않는다. */
 export function fmtMoney(n: number): string {
-  return Number.isInteger(n) ? String(n) : n.toFixed(1)
+  const s = n.toFixed(1)
+  return s.endsWith('.0') ? String(Number(s)) : s
 }
