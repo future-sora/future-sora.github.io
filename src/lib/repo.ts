@@ -7,6 +7,7 @@ import {
   updateValues,
   clearValues,
   batchUpdate,
+  rewriteRowsRequests,
 } from './sheets'
 import {
   LEDGER_HEADER,
@@ -118,15 +119,20 @@ async function findRowNumber(range: string, id: string): Promise<number | null> 
   return null
 }
 
-async function deleteRow(tabTitle: string, range: string, id: string): Promise<void> {
-  const n = await findRowNumber(range, id)
-  if (n == null) return
+async function sheetIdOf(tabTitle: string): Promise<number> {
   let sheetId = sheetIdCache.get(tabTitle)
   if (sheetId == null) {
     ;(await getSheetMeta()).forEach((m) => sheetIdCache.set(m.title, m.sheetId))
     sheetId = sheetIdCache.get(tabTitle)
   }
   if (sheetId == null) throw new Error(`${tabTitle} 탭을 찾지 못했습니다.`)
+  return sheetId
+}
+
+async function deleteRow(tabTitle: string, range: string, id: string): Promise<void> {
+  const n = await findRowNumber(range, id)
+  if (n == null) return
+  const sheetId = await sheetIdOf(tabTitle)
   await batchUpdate([
     {
       deleteDimension: {
@@ -185,14 +191,26 @@ export async function deleteGoal(id: string): Promise<void> {
 }
 /**
  * 상위 목표와 목표 데이터 행을 통째로 다시 쓴다(헤더 유지). 행 순서 = 넘긴 순서.
- * 두 탭은 원자적이지 않다 — 한쪽만 실패해도 다시 저장하면 둘 다 재기록돼 맞춰진다.
- * 차례로 쓴다: 병렬이면 한쪽 실패로 오류가 뜬 뒤에도 다른 쪽 요청이 남아 재저장과 겹칠 수 있다.
+ * 두 탭을 batchUpdate 한 번으로 쓴다: 하나라도 실패하면 아무것도 적용되지 않아,
+ * 중간 실패로 탭이 비거나 목표가 없는 상위 목표를 가리키는 일이 없다.
+ * 탭 id·행 수는 저장마다 새로 읽는다(열려 있는 동안 탭이 다시 만들어지거나 행 수가 바뀔 수 있다).
  */
 export async function rewriteGoals(groups: GoalGroup[], goals: Goal[]): Promise<void> {
-  await clearValues('goal_groups!A2:D')
-  await appendRows(TABS.goalGroups.range, groups.map(groupToRow))
-  await clearValues('goals!A2:E')
-  await appendRows(TABS.goals.range, goals.map(goalToRow))
+  const meta = await getSheetMeta()
+  meta.forEach((m) => sheetIdCache.set(m.title, m.sheetId))
+  const tab = (title: string) => {
+    const m = meta.find((x) => x.title === title)
+    if (!m) throw new Error(`${title} 탭을 찾지 못했습니다.`)
+    return m
+  }
+  await batchUpdate([
+    ...rewriteRowsRequests(
+      tab(TABS.goalGroups.title),
+      TABS.goalGroups.header.length,
+      groups.map(groupToRow),
+    ),
+    ...rewriteRowsRequests(tab(TABS.goals.title), TABS.goals.header.length, goals.map(goalToRow)),
+  ])
 }
 
 // --- rates ---

@@ -37,19 +37,27 @@ export async function pingSpreadsheet(): Promise<{
   }
 }
 
-export async function getSheetMeta(): Promise<
-  { title: string; sheetId: number }[]
-> {
+export interface SheetMeta {
+  title: string
+  sheetId: number
+  /** 탭의 행 수(그리드 크기). */
+  rowCount: number
+}
+
+export async function getSheetMeta(): Promise<SheetMeta[]> {
   const r = await authedFetch(
-    `${BASE}/${SPREADSHEET_ID}?fields=sheets.properties(title,sheetId)`,
+    `${BASE}/${SPREADSHEET_ID}?fields=sheets.properties(title,sheetId,gridProperties.rowCount)`,
   )
   if (!r.ok) throw httpError('메타 조회', r.status)
   const j = (await r.json()) as {
-    sheets?: { properties: { title: string; sheetId: number } }[]
+    sheets?: {
+      properties: { title: string; sheetId: number; gridProperties?: { rowCount?: number } }
+    }[]
   }
   return (j.sheets ?? []).map((s) => ({
     title: s.properties.title,
     sheetId: s.properties.sheetId,
+    rowCount: s.properties.gridProperties?.rowCount ?? 0,
   }))
 }
 
@@ -125,4 +133,35 @@ export async function batchUpdate(requests: unknown[]): Promise<void> {
     body: JSON.stringify({ requests }),
   })
   if (!r.ok) throw httpError('batchUpdate', r.status)
+}
+
+type Cell = { userEnteredValue?: { stringValue: string } | { numberValue: number } }
+
+function toCell(v: string | number): Cell {
+  if (typeof v === 'number') return { userEnteredValue: { numberValue: v } }
+  return v === '' ? {} : { userEnteredValue: { stringValue: v } }
+}
+
+/**
+ * 탭의 헤더 아래(2행~끝) 앞쪽 columnCount열을 rows로 통째로 바꾸는 batchUpdate 요청들.
+ * rows가 덮지 못한 칸은 값만 지워진다(서식 유지). 값은 RAW 쓰기와 같게 숫자·문자열 그대로 넣는다.
+ * updateCells는 탭 행 수를 늘리지 않으므로, 헤더+rows가 넘치면 모자란 행을 먼저 붙인다.
+ */
+export function rewriteRowsRequests(
+  sheet: Pick<SheetMeta, 'sheetId' | 'rowCount'>,
+  columnCount: number,
+  rows: (string | number)[][],
+): object[] {
+  const { sheetId, rowCount } = sheet
+  const missing = rows.length + 1 - rowCount
+  return [
+    ...(missing > 0 ? [{ appendDimension: { sheetId, dimension: 'ROWS', length: missing } }] : []),
+    {
+      updateCells: {
+        range: { sheetId, startRowIndex: 1, startColumnIndex: 0, endColumnIndex: columnCount },
+        rows: rows.map((r) => ({ values: r.map(toCell) })),
+        fields: 'userEnteredValue',
+      },
+    },
+  ]
 }
