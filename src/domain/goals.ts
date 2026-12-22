@@ -97,3 +97,16 @@ export function splitByGroup<T extends { groupId: string }>(
 export function sumTargets(goals: readonly Pick<Goal, 'targetAmount'>[]): number {
   return roundSum(goals.reduce((s, g) => s + g.targetAmount, 0))
 }
+
+/** 시트에 저장된 목표 데이터(목표 + 상위 목표). */
+export interface GoalData {
+  goals: Goal[]
+  goalGroups: GoalGroup[]
+}
+
+/** 편집을 시작할 때 본 데이터(base)와 지금 시트의 데이터(fresh)가 다른가. 둘 다 같은 매퍼로 읽은 값이어야 한다. */
+export function goalDataChanged(base: GoalData, fresh: GoalData): boolean {
+  return (
+    JSON.stringify([base.goals, base.goalGroups]) !== JSON.stringify([fresh.goals, fresh.goalGroups])
+  )
+}

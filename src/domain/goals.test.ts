@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   draftsToGoals,
+  goalDataChanged,
   sumTargets,
   splitByGroup,
   type GoalDraft,
@@ -108,5 +109,23 @@ describe('sumTargets — 상위 목표·전체 합계 목표액 (AC3·AC9)', () 
   })
   it('목표가 없으면 0', () => {
     expect(sumTargets([])).toBe(0)
+  })
+})
+
+describe('goalDataChanged', () => {
+  const g = { id: 'g1', kind: '예적금', targetAmount: 300, targetDate: '2030-10', groupId: 'p1' }
+  const p = { id: 'p1', title: '입주', targetDate: '2030-10', kinds: ['예적금'] }
+
+  it('같은 내용이면 바뀌지 않은 것으로 본다', () => {
+    expect(
+      goalDataChanged({ goals: [g], goalGroups: [p] }, { goals: [{ ...g }], goalGroups: [{ ...p, kinds: ['예적금'] }] }),
+    ).toBe(false)
+  })
+
+  it('목표나 상위 목표의 값·개수·순서가 다르면 바뀐 것으로 본다', () => {
+    const base = { goals: [g], goalGroups: [p] }
+    expect(goalDataChanged(base, { goals: [{ ...g, targetAmount: 301 }], goalGroups: [p] })).toBe(true)
+    expect(goalDataChanged(base, { goals: [g, { ...g, id: 'g2' }], goalGroups: [p] })).toBe(true)
+    expect(goalDataChanged(base, { goals: [g], goalGroups: [{ ...p, kinds: [] }] })).toBe(true)
   })
 })

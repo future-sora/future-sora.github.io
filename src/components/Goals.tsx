@@ -8,9 +8,11 @@ import {
   draftsToGoals,
   sumTargets,
   splitByGroup,
+  type GoalData,
   type GoalDraft,
   type GroupDraft,
 } from '../domain/goals'
+import { GoalConflictError } from '../lib/repo'
 import { newId, currentMonth, fmtMoney } from '../lib/util'
 import { LoadingOverlay } from './LoadingOverlay'
 import { Icon } from './Icon'
@@ -122,6 +124,8 @@ export function Goals() {
   const [goalRows, setGoalRows] = useState<GoalRow[]>(() => buildGoalRows(goals))
   const [groupRows, setGroupRows] = useState<GroupDraft[]>(() => buildGroupRows(goalGroups))
   const [goalEditing, setGoalEditing] = useState(false)
+  // 편집을 시작할 때 본 데이터. 저장 직전 시트와 비교해 그 사이 다른 기기의 변경을 덮어쓰지 않는다.
+  const [editBase, setEditBase] = useState<GoalData>({ goals: [], goalGroups: [] })
   const [gdirty, setGdirty] = useState(false)
   const [gerr, setGerr] = useState<string | null>(null)
   const [gbusy, setGbusy] = useState(false)
@@ -268,6 +272,10 @@ export function Goals() {
     setGdirty(false)
     setGerr(null)
   }
+  function startGoalEdit() {
+    setEditBase({ goals, goalGroups })
+    setGoalEditing(true)
+  }
   async function saveGoals() {
     const result = draftsToGoals(groupRows, goalRows, newId)
     if (!result.ok) {
@@ -277,10 +285,14 @@ export function Goals() {
     setGbusy(true)
     setGerr(null)
     try {
-      await rewriteGoals(result.groups, result.goals)
+      await rewriteGoals(result.groups, result.goals, editBase)
       setGoalEditing(false)
-    } catch {
-      setGerr('저장에 실패했습니다. 다시 시도하세요.')
+    } catch (e) {
+      setGerr(
+        e instanceof GoalConflictError
+          ? '편집하는 동안 다른 곳에서 목표가 바뀌었습니다. 취소한 뒤 다시 편집하세요.'
+          : '저장에 실패했습니다. 다시 시도하세요.',
+      )
     } finally {
       setGbusy(false)
     }
@@ -417,7 +429,7 @@ export function Goals() {
               </button>
             </>
           ) : (
-            <button type="button" className="next-month" onClick={() => setGoalEditing(true)}>
+            <button type="button" className="next-month" onClick={startGoalEdit}>
               <Icon name="edit" size={16} />
               편집
             </button>

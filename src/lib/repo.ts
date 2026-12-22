@@ -28,6 +28,7 @@ import {
   parseRows,
 } from './mappers'
 import type { LedgerEntry, AssetEntry, Goal, GoalGroup, RateEntry } from '../domain/types'
+import { goalDataChanged, type GoalData } from '../domain/goals'
 
 const TABS = {
   ledger: { title: 'ledger', header: LEDGER_HEADER, range: 'ledger!A:F' },
@@ -94,18 +95,29 @@ export async function loadAll(): Promise<{
       .map((t) => updateValues(`${t.title}!A1`, [t.header])),
   )
   const [l, a, g, r, gg] = values
-  const goalGroups = parseRows(gg, rowToGroup)
-  // 없는 상위 목표를 가리키는 소속(시트를 손으로 고친 경우)은 소속 없음으로 읽는다.
-  const groupIds = new Set(goalGroups.map((x) => x.id))
-  const goals = parseRows(g, rowToGoal).map((x) =>
-    groupIds.has(x.groupId) ? x : { ...x, groupId: '' },
-  )
   return {
     ledger: parseRows(l, rowToLedger),
     assets: parseRows(a, rowToAsset),
-    goals,
-    goalGroups,
+    ...parseGoalTabs(g, gg),
     rates: parseRows(r, rowToRate),
+  }
+}
+
+function parseGoalTabs(goalValues: string[][], groupValues: string[][]): GoalData {
+  const goalGroups = parseRows(groupValues, rowToGroup)
+  // 없는 상위 목표를 가리키는 소속(시트를 손으로 고친 경우)은 소속 없음으로 읽는다.
+  const groupIds = new Set(goalGroups.map((x) => x.id))
+  const goals = parseRows(goalValues, rowToGoal).map((x) =>
+    groupIds.has(x.groupId) ? x : { ...x, groupId: '' },
+  )
+  return { goals, goalGroups }
+}
+
+/** 편집을 시작한 뒤 다른 곳(다른 기기·다른 사람)에서 목표가 바뀌어 저장을 멈췄다. */
+export class GoalConflictError extends Error {
+  constructor() {
+    super('goal data changed since editing started')
+    this.name = 'GoalConflictError'
   }
 }
 
@@ -194,8 +206,17 @@ export async function deleteGoal(id: string): Promise<void> {
  * 두 탭을 batchUpdate 한 번으로 쓴다: 하나라도 실패하면 아무것도 적용되지 않아,
  * 중간 실패로 탭이 비거나 목표가 없는 상위 목표를 가리키는 일이 없다.
  * 탭 id·행 수는 저장마다 새로 읽는다(열려 있는 동안 탭이 다시 만들어지거나 행 수가 바뀔 수 있다).
+ * base = 편집을 시작할 때 본 데이터. 그 뒤 시트가 바뀌었으면 GoalConflictError로 멈춘다.
  */
-export async function rewriteGoals(groups: GoalGroup[], goals: Goal[]): Promise<void> {
+export async function rewriteGoals(
+  groups: GoalGroup[],
+  goals: Goal[],
+  base: GoalData,
+): Promise<void> {
+  // 편집을 시작할 때 본 데이터와 지금 시트가 다르면 덮어쓰지 않는다(다른 기기의 변경을 지우지 않게).
+  // 확인과 쓰기 사이의 짧은 틈은 막지 못한다.
+  const [goalValues, groupValues] = await batchGetValues([TABS.goals.range, TABS.goalGroups.range])
+  if (goalDataChanged(base, parseGoalTabs(goalValues, groupValues))) throw new GoalConflictError()
   const meta = await getSheetMeta()
   meta.forEach((m) => sheetIdCache.set(m.title, m.sheetId))
   const tab = (title: string) => {

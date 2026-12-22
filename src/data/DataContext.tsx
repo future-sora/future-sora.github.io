@@ -27,6 +27,7 @@ import {
 import { errMsg } from '../lib/util'
 import { AuthError } from '../lib/googleAuth'
 import type { LedgerEntry, AssetEntry, Goal, GoalGroup, RateEntry } from '../domain/types'
+import type { GoalData } from '../domain/goals'
 
 interface Ops<T> {
   add: (x: T) => Promise<void>
@@ -63,8 +64,11 @@ interface DataValue {
   /** 자산 표 편집 저장: 현재 순서대로 자산 탭을 통째로 다시 쓴다(순서·삭제·이름변경 반영). */
   rewriteAssets: (entries: AssetEntry[]) => Promise<void>
   goalOps: Ops<Goal>
-  /** 목표 표 편집 저장: 현재 순서대로 상위 목표·목표 탭을 통째로 다시 쓴다. */
-  rewriteGoals: (groups: GoalGroup[], goals: Goal[]) => Promise<void>
+  /**
+   * 목표 표 편집 저장: 현재 순서대로 상위 목표·목표 탭을 통째로 다시 쓴다.
+   * base(편집 시작 때 데이터) 뒤로 시트가 바뀌었으면 GoalConflictError를 던진다.
+   */
+  rewriteGoals: (groups: GoalGroup[], goals: Goal[], base: GoalData) => Promise<void>
   /** 사람별 ISA 수익률(%) 저장. */
   saveRates: (entries: RateEntry[]) => Promise<void>
 }
@@ -221,10 +225,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
       }
     },
     goalOps: makeOps(addGoal, updateGoal, deleteGoal),
-    rewriteGoals: async (groups, entries) => {
+    rewriteGoals: async (groups, entries, base) => {
       setFailure(null)
       try {
-        await rewriteGoalsRepo(groups, entries)
+        await rewriteGoalsRepo(groups, entries, base)
         await reload()
       } catch (e) {
         failSave(e)
