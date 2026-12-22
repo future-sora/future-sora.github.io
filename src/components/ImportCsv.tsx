@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent } from 'react'
-import { useData } from '../data/DataContext'
+import { useData } from '../data/useData'
 import { importLedger } from '../lib/repo'
 import { parseLedgerCsv, type ImportResult } from '../lib/csv'
 

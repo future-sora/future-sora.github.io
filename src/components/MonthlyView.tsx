@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useData } from '../data/DataContext'
+import { useData } from '../data/useData'
 import { PERSONS, type Person } from '../config'
 import type { EntryType, LedgerEntry } from '../domain/types'
 import { summarizeMonth, previousMonthWithData, listMonths } from '../domain/aggregate'

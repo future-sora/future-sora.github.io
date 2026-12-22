@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { useData } from '../data/DataContext'
+import { useData } from '../data/useData'
 import { PERSONS, type Person } from '../config'
 import type { Goal, GoalGroup, RateEntry } from '../domain/types'
 import { isaValuation } from '../domain/aggregate'

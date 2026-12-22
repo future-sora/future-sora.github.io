@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useData } from '../data/DataContext'
+import { useData } from '../data/useData'
 import { PERSONS, type Person } from '../config'
 import type { AssetEntry } from '../domain/types'
 import { kindSuggestions } from '../domain/categories'

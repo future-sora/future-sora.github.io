@@ -1,6 +1,4 @@
 import {
-  createContext,
-  useContext,
   useEffect,
   useState,
   type ReactNode,
@@ -16,20 +14,8 @@ import {
   rememberAccount,
 } from '../lib/googleAuth'
 import { PERSON_BY_EMAIL, type Person } from '../config'
+import { AuthCtx, type AuthValue } from './useAuth'
 
-interface AuthValue {
-  ready: boolean
-  /** 새로고침 시 저장된 세션 복원을 시도하는 중. true면 로그인 화면 대신 대기 표시. */
-  bootstrapping: boolean
-  /** 예전에 로그인했지만 토큰이 만료돼 복원하지 못함. 로그인 화면에 만료 안내를 띄운다. */
-  sessionExpired: boolean
-  token: string | null
-  email: string | null
-  person: Person | null
-  signIn: () => Promise<void>
-  signOut: () => void
-  getToken: () => Promise<string>
-}
 
 function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   return Promise.race([
@@ -38,7 +24,6 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   ])
 }
 
-const AuthCtx = createContext<AuthValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(isGisLoaded())
@@ -145,11 +130,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     getToken: getValidToken,
   }
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>
-}
-
-// eslint-disable-next-line react-refresh/only-export-components
-export function useAuth(): AuthValue {
-  const v = useContext(AuthCtx)
-  if (!v) throw new Error('useAuth must be used within AuthProvider')
-  return v
 }

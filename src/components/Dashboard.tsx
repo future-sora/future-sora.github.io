@@ -9,7 +9,7 @@ import {
   Legend,
   ResponsiveContainer,
 } from 'recharts'
-import { useData } from '../data/DataContext'
+import { useData } from '../data/useData'
 import {
   savingsTrend,
   summarizeMonth,
