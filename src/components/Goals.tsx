@@ -290,7 +290,7 @@ export function Goals() {
     } catch (e) {
       setGerr(
         e instanceof GoalConflictError
-          ? '편집하는 동안 다른 곳에서 목표가 바뀌었습니다. 취소한 뒤 다시 편집하세요.'
+          ? '편집을 시작한 뒤 시트의 목표가 바뀌었습니다. 취소한 뒤 다시 편집하세요.'
           : '저장에 실패했습니다. 다시 시도하세요.',
       )
     } finally {

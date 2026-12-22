@@ -41,7 +41,7 @@ export interface DataValue {
   goalOps: Ops<Goal>
   /**
    * 목표 표 편집 저장: 현재 순서대로 상위 목표·목표 탭을 통째로 다시 쓴다.
-   * base(편집 시작 때 데이터) 뒤로 시트가 바뀌었으면 GoalConflictError를 던진다.
+   * base(편집 시작 때 데이터) 뒤로 시트가 바뀌었으면 데이터를 다시 읽고 GoalConflictError를 던진다.
    */
   rewriteGoals: (groups: GoalGroup[], goals: Goal[], base: GoalData) => Promise<void>
   /** 사람별 ISA 수익률(%) 저장. */

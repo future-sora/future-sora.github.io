@@ -20,6 +20,7 @@ import {
   updateGoal,
   deleteGoal,
   rewriteGoals as rewriteGoalsRepo,
+  GoalConflictError,
   saveRates as saveRatesRepo,
 } from '../lib/repo'
 import { errMsg } from '../lib/util'
@@ -184,6 +185,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
         await rewriteGoalsRepo(groups, entries, base)
         await reload()
       } catch (e) {
+        // 충돌이면 지금 시트를 다시 읽어 둔다: 취소하고 다시 편집할 때 최신 데이터에서 시작하게.
+        if (e instanceof GoalConflictError) await reload()
         failSave(e)
       }
     },
